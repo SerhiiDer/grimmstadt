@@ -8,14 +8,15 @@ const PLAN = window.PLAN, L = window.LESSONS;
 /* ---------- збереження ---------- */
 const KEY = 'grimmstadt-v1';
 const clean = o => {           // приймаємо лише відомі поля потрібного типу
-  const r = { v: 1, done: {}, srs: {} };
+  const r = { v: 1, r: Number.isFinite(o?.r) ? o.r : 0, done: {}, srs: {} };   // r – коли востаннє стерто чи відновлено
   for (const [k, v] of Object.entries(o?.done || {})) if (/^\d+-(words|verbs|grammar|tasks|story)$/.test(k) && Number.isFinite(v)) r.done[k] = v;
   for (const [k, v] of Object.entries(o?.srs || {})) if (/^\d+[wtv]\d+$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) r.srs[k] = v;
   return r;
 };
 let S = clean(null), canSave = true;
 try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { canSave = false; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { canSave = false; } };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { canSave = false; } };
+const save = () => { store(); later(); };
 
 /* ---------- повторення: номер сходинки -> через скільки днів ---------- */
 const GAP = [0, 1, 3, 7, 16, 35, 90];
@@ -31,6 +32,89 @@ const item = id => {           // "1w3" – слово, "1t3" – вправа, 
 const due = () => Object.keys(S.srs).filter(id => S.srs[id][1] <= today() && item(id));
 const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- синхронізація через секретний Gist ---------- */
+const SYNC = 'grimmstadt-sync', FILE = 'grimmstadt-progress.json';
+const syncHost = /\.github\.io$|^localhost$/.test(location.hostname);
+let Y = null; try { Y = JSON.parse(localStorage.getItem(SYNC) || 'null'); } catch {}
+const keepY = () => { try { Y ? localStorage.setItem(SYNC, JSON.stringify(Y)) : localStorage.removeItem(SYNC); } catch {} };
+const merge = (a, b) => {          // стерте або відновлене пізніше перемагає; інакше з'єднуємо
+  if (a.r !== b.r) return a.r > b.r ? a : b;
+  const m = { v: 1, r: a.r, done: { ...a.done }, srs: { ...a.srs } };
+  for (const [k, v] of Object.entries(b.done)) m.done[k] = Math.max(m.done[k] || 0, v);
+  const day = x => x[1] - GAP[Math.max(0, Math.min(x[0], GAP.length - 1))];      // коли відповідав востаннє
+  for (const [k, v] of Object.entries(b.srs)) { const o = m.srs[k]; if (!o || day(v) > day(o) || (day(v) === day(o) && v[1] < o[1])) m.srs[k] = v; }
+  return m;
+};
+const canon = o => JSON.stringify([o.r, Object.entries(o.done).sort(), Object.entries(o.srs).sort()]);
+const api = async (path, method = 'GET', body) => {
+  const r = await fetch('https://api.github.com' + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + Y.t, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+  if (!r.ok) throw r.status; return r.json();
+};
+const pack = s => ({ files: { [FILE]: { content: JSON.stringify(s) } } });
+const findGist = async () => {
+  const hits = [];
+  for (let p = 1; p <= 10; p++) { const l = await api(`/gists?per_page=100&page=${p}`); hits.push(...l.filter(g => g.files[FILE])); if (l.length < 100) break; }
+  return hits.sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0]?.id;
+};
+let busy = null, again = false, lateT;
+const later = () => { if (Y && syncHost) { clearTimeout(lateT); lateT = setTimeout(sync, 2500); } };
+function sync() {
+  if (!Y || !syncHost) return Promise.resolve(false);
+  if (busy) { again = true; return busy; }
+  busy = (async () => {
+    try {
+      const before = canon(S);
+      if (!Y.g) { Y.g = await findGist() || (await api('/gists', 'POST', { description: 'Nacht über Grimmstadt: прогрес', public: false, ...pack(S) })).id; keepY(); }
+      const g = await api('/gists/' + Y.g);
+      let far = clean(null), whole = false;
+      try { far = clean(JSON.parse(g.files[FILE].content)); whole = true; } catch {}
+      if (!Y) return false;
+      S = merge(S, far); store();
+      const sent = canon(S);
+      if (!whole || sent !== canon(far)) await api('/gists/' + Y.g, 'PATCH', pack(S));
+      if (!Y) return false;
+      Y.at = Date.now(); Y.err = ''; keepY();
+      if (sent !== before && /^(#home)?$/.test(location.hash) && $('#tab').open === false) route();
+      return true;
+    } catch (e) {
+      if (!Y) return false;
+      if (e === 404 && Y.g) { Y.g = ''; again = true; }         // Gist видалено: знайдемо або створимо новий
+      const was = Y.err;
+      Y.err = e === 401 ? 'Ключ не підійшов або його термін закінчився. Вимкни синхронізацію і встав новий ключ.' : e === 403 || e === 404 ? 'GitHub не пустив. Перевір, чи в ключа є дозвіл gist.' : typeof e === 'number' ? `GitHub відповів помилкою ${e}. Спробую пізніше.` : 'Немає зв’язку. Прогрес збережено тут і відправиться пізніше.';
+      keepY(); if (e === 401 && !was) note(Y.err);
+      return false;
+    } finally { busy = null; if (again) { again = false; later(); } if (location.hash === '#progress') drawSync(); }
+  })();
+  return busy;
+}
+function drawSync() {
+  const b = $('#sync'); if (!b) return;
+  if (!syncHost) { b.innerHTML = '<p class="dim">Синхронізація працює у версії на GitHub, тут її немає.</p>'; return; }
+  if (!Y) {
+    if ($('#key')) return;
+    b.innerHTML = `<p class="dim">Прогрес лежатиме в секретному Gist у твоєму GitHub і сам з’являтиметься на всіх пристроях.</p>
+      <ol><li><a target="_blank" rel="noopener" href="https://github.com/settings/tokens/new?scopes=gist&description=Grimmstadt-${Date.now().toString(36).slice(-5)}">Створи ключ на GitHub</a>. Дозвіл <b>gist</b> уже відмічено, інших не додавай. Унизу натисни Generate token.</li><li>Скопіюй ключ і встав сюди. Нікому його не надсилай.</li></ol>
+      <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ключ GitHub" placeholder="ghp_…"><button class="main" id="on">Увімкнути синхронізацію</button><p id="serr" role="alert"></p>`;
+    $('#on').onclick = async () => {
+      const t = $('#key').value.trim(), er = $('#serr');
+      if (!/^(ghp_|github_pat_)\w+$/.test(t)) { er.textContent = 'Це не схоже на ключ GitHub. Він починається з ghp_.'; return; }
+      $('#on').disabled = true; $('#on').textContent = 'З’єдную…'; Y = { t, g: '', at: 0, err: '' };
+      const ok = await sync();
+      if (ok) { progress(); note('Синхронізацію ввімкнено.'); }
+      else { const m = Y?.err || 'Не вдалося.'; clearTimeout(lateT); Y = null; keepY(); b.innerHTML = ''; drawSync(); $('#serr').textContent = m.replace('Вимкни синхронізацію і встав новий ключ.', 'Створи новий.').replace('Прогрес збережено тут і відправиться пізніше.', 'Спробуй ще раз.'); }
+    };
+    return;
+  }
+  if (!Y.at && !Y.err) return;
+  const d = new Date(Y.at), when = d.toDateString() === new Date().toDateString() ? 'сьогодні' : d.toLocaleDateString('uk');
+  b.innerHTML = `<p><b>Увімкнено.</b> ${Y.at ? `Остання: ${when} о ${d.toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' })}.` : ''}</p>${Y.err ? `<p class="bad">${esc(Y.err)}</p>` : ''}
+    <div class="two"><button class="main second" id="off">Вимкнути тут</button><button class="main" id="now">Синхронізувати</button></div>`;
+  $('#now').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Хвилинку…'; if (await sync()) { progress(); note('Синхронізовано.'); } };
+  $('#off').onclick = () => { clearTimeout(lateT); Y = null; keepY(); b.innerHTML = ''; drawSync(); note('Вимкнено на цьому пристрої. Ключ звідси видалено.'); };
+}
+addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => sync());
 
 /* ---------- озвучення ---------- */
 const synth = window.speechSynthesis;
@@ -347,17 +431,19 @@ function progress() {
   paint(top('#home', 'Розділи') + `<div class="wrap set" style="padding-top:28px"><h2 style="font-family:var(--ui);font-size:30px">Мій прогрес</h2>
     <p style="margin-top:14px">Слів у роботі: <b>${w.length}</b>. Міцно запам’ятав: <b>${strong}</b>. Помилок на повторенні: <b>${ids.filter(i => i.includes('t')).length}</b>.</p>
     ${canSave ? '' : '<p><b>Браузер не дозволяє зберігати прогрес.</b> Можливо, відкрито приватне вікно.</p>'}
-    <h3>Зберегти копію</h3><p class="dim">Прогрес живе лише в цьому браузері. Скопіюй код і збережи його в нотатках або встав на іншому пристрої.</p>
+    <h3>Синхронізація</h3><div id="sync"></div>
+    <h3>Зберегти копію</h3><p class="dim">Запасний варіант: скопіюй код і збережи його в нотатках.</p>
     <textarea id="out" readonly aria-label="Код прогресу"></textarea><button class="main" id="copy">Скопіювати код</button>
-    <h3>Відновити з копії</h3><p class="dim">Код замінить прогрес, який є зараз.</p><textarea id="inp" aria-label="Встав код"></textarea><button class="main second" id="load">Відновити</button>
-    <h3>Почати спочатку</h3><button class="main second" id="wipe">Стерти прогрес</button></div>`);
+    <h3>Відновити з копії</h3><p class="dim">Код замінить прогрес, який є зараз${Y ? ', на всіх пристроях' : ''}.</p><textarea id="inp" aria-label="Встав код"></textarea><button class="main second" id="load">Відновити</button>
+    <h3>Почати спочатку</h3>${Y ? '<p class="dim">Стирає прогрес на всіх пристроях.</p>' : ''}<button class="main second" id="wipe">Стерти прогрес</button></div>`);
+  drawSync();
   $('#out').value = JSON.stringify(S);
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#out').value); note('Скопійовано.'); } catch { $('#out').select(); note('Код виділено, скопіюй його вручну.'); } };
   $('#load').onclick = () => {
-    try { const o = JSON.parse($('#inp').value); if (o?.v !== 1) throw 0; S = clean(o); save(); progress(); note('Прогрес відновлено.'); }
+    try { const o = JSON.parse($('#inp').value); if (o?.v !== 1) throw 0; S = clean(o); S.r = Date.now(); save(); progress(); note('Прогрес відновлено.'); }
     catch { note('Код не підходить. Перевір, чи скопійовано його повністю.'); }
   };
-  let sure = false; $('#wipe').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Точно стерти? Натисни ще раз'; return; } S = clean(null); save(); progress(); note('Прогрес стерто.'); };
+  let sure = false; $('#wipe').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Точно стерти? Натисни ще раз'; return; } S = clean(null); S.r = Date.now(); save(); progress(); note('Прогрес стерто.'); };
 }
 
 /* ---------- таблиця відмінювань ---------- */
@@ -416,5 +502,6 @@ function route() {
 app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 addEventListener('hashchange', route);
 route();
+sync();
 if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
