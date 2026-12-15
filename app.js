@@ -1,0 +1,420 @@
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $('#app'), tip = $('#tip');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PLAN = window.PLAN, L = window.LESSONS;
+
+/* ---------- збереження ---------- */
+const KEY = 'grimmstadt-v1';
+const clean = o => {           // приймаємо лише відомі поля потрібного типу
+  const r = { v: 1, done: {}, srs: {} };
+  for (const [k, v] of Object.entries(o?.done || {})) if (/^\d+-(words|verbs|grammar|tasks|story)$/.test(k) && Number.isFinite(v)) r.done[k] = v;
+  for (const [k, v] of Object.entries(o?.srs || {})) if (/^\d+[wtv]\d+$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) r.srs[k] = v;
+  return r;
+};
+let S = clean(null), canSave = true;
+try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { canSave = false; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { canSave = false; } };
+
+/* ---------- повторення: номер сходинки -> через скільки днів ---------- */
+const GAP = [0, 1, 3, 7, 16, 35, 90];
+const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const rate = (id, ok) => {
+  const b = ok ? Math.min((S.srs[id]?.[0] || 0) + 1, GAP.length - 1) : 1;
+  S.srs[id] = [b, today() + GAP[b]]; save();
+};
+const item = id => {           // "1w3" – слово, "1t3" – вправа, на якій була помилка
+  const [, n, k, i] = id.match(/^(\d+)([wtv])(\d+)$/);
+  return k === 'w' ? L[n]?.words[i] : k === 'v' ? L[n]?.verbs.list[i] : L[n]?.tasks[i];
+};
+const due = () => Object.keys(S.srs).filter(id => S.srs[id][1] <= today() && item(id));
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- озвучення ---------- */
+const synth = window.speechSynthesis;
+const say = (text, slow) => {
+  if (!synth) return note('Цей браузер не вміє озвучувати текст.');
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[„“…]/g, ' ')); u.lang = 'de-DE'; u.rate = slow ? .8 : .92;
+  const vs = synth.getVoices(), v = vs.find(v => /^de/i.test(v.lang));
+  if (v) u.voice = v; else if (vs.length) return note('На пристрої немає німецького голосу. Його можна додати в налаштуваннях мовлення.');
+  synth.speak(u);
+};
+let tipT; const show = h => { tip.innerHTML = h; tip.hidden = false; clearTimeout(tipT); tipT = setTimeout(hide, 6000); };
+const hide = () => { tip.hidden = true; $$('.g.on').forEach(e => e.classList.remove('on')); };
+const note = t => show(esc(t));
+
+/* ---------- спільні шматки ---------- */
+const top = (back, label, right = '') => `<header><a href="${back}">← ${label}</a><span id="cnt">${right}</span><button id="tb">Таблиця</button><button id="mb" aria-expanded="false" aria-controls="menu">Меню</button></header><nav id="menu" aria-label="Меню" hidden></nav>`;
+const paint = h => { hide(); if ($('#tab').open) $('#tab').close(); synth?.cancel(); app.innerHTML = h; scrollTo(0, 0); };
+const go = h => { if (location.hash === h) route(); else location.hash = h; };
+const STEPS = [['words', 'Слова'], ['verbs', 'Дієслова'], ['grammar', 'Граматика'], ['tasks', 'Вправи'], ['story', 'Розділ']];
+const doneN = n => STEPS.filter(s => `${n}-${s[0]}` in S.done).length;
+const finish = (n, s, v = 1) => { const k = `${n}-${s}`; S.done[k] = Math.max(S.done[k] || 0, v); save(); };
+
+/* ---------- список розділів і меню ---------- */
+const PARTS = [['words', 'Слова: знайомство'], ['test', 'Слова: перевірка'], ['verbs', 'Дієслова'], ['grammar', 'Граматика'], ['tasks', 'Вправи'], ['story', 'Розділ історії']];
+const mark = (n, k) => {
+  const v = S.done[`${n}-${k === 'test' ? 'words' : k}`], l = L[n];
+  if (k === 'words') return '';
+  if (k === 'test') { const u = unseen(n).length; return u === l.words.length ? '' : u ? `ще ${u}` : 'готово'; }
+  return v === undefined ? '' : k === 'tasks' ? `${v} з ${l.tasks.length}` : k === 'story' ? `${v} з ${l.quiz.length}` : 'готово';
+};
+const chapters = open => PLAN.map(p => {
+  const b = `<b>${p.n}</b><span><strong lang="de">${esc(p.title)}</strong><small>${esc(p.topic)}</small></span>`;
+  return (p.part ? `<li class="part">${esc(p.part)}</li>` : '') + (L[p.n] ? `<li><details ${p.n === open ? 'open' : ''}><summary>${b}<span class="pc">${doneN(p.n) === STEPS.length ? 'пройдено' : `${doneN(p.n)} з ${STEPS.length}`}</span></summary>
+    <ul>${PARTS.map(([k, t]) => { const h = `#lesson-${p.n}-${k}`; return `<li><a href="${h}" ${location.hash === h ? 'aria-current="page"' : ''}>${t}<em>${mark(p.n, k)}</em></a></li>`; }).join('')}</ul></details></li>`
+    : `<li><div>${b}<span class="pc">незабаром</span></div></li>`);
+}).join('');
+const menu = on => {
+  const m = $('#menu'), b = $('#mb'); if (!m) return;
+  if (on) {
+    const d = due().length, n = +(location.hash.match(/lesson-(\d+)/)?.[1] || 0);
+    m.innerHTML = `<a class="ml" href="#home">Головна</a>${d ? `<a class="ml" href="#review">Повторити <em>${d}</em></a>` : ''}<a class="ml" href="#tables">Таблиця відмінювань</a><a class="ml" href="#progress">Мій прогрес</a><ol class="chapters">${chapters(n)}</ol>`;
+  }
+  m.hidden = !on; b.setAttribute('aria-expanded', on); b.textContent = on ? 'Закрити' : 'Меню';
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('#mb')) return menu($('#menu').hidden);
+  const a = e.target.closest('#menu a');
+  if (a) { if (a.getAttribute('href') === location.hash) { e.preventDefault(); route(); } return; }
+  if ($('#menu') && !$('#menu').hidden && !e.target.closest('#menu')) menu(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#menu') && !$('#menu').hidden) { menu(false); $('#mb').focus(); } });
+
+/* ---------- головна ---------- */
+function home() {
+  const d = due().length, ready = PLAN.filter(p => L[p.n]);
+  const cur = ready.find(p => doneN(p.n) < STEPS.length), fresh = !Object.keys(S.done).length;
+  paint(`<div class="poster"></div><div class="wrap">
+    <div class="intro"><h1>Nacht über Grimmstadt</h1>
+    <p class="dim">У місті, де живуть герої казок, хтось краде кінці історій. Разом із кінцями зникають люди. Детектив Еміль Фальк бере справу, а ти допомагаєш йому німецькою.</p></div>
+    <div class="acts">
+      ${d ? `<button class="main" data-go="#review">Повторити ${d} ${plural(d, 'картку', 'картки', 'карток')}</button>` : ''}
+      ${cur ? `<button class="main ${d ? 'second' : ''}" data-go="#lesson-${cur.n}">${fresh ? 'Почати справу' : `Продовжити розділ ${cur.n}`}</button>` : d ? '' : '<p>Усі готові розділи пройдено. Повертайся завтра повторити слова.</p>'}
+    </div>
+    <ol class="chapters">${chapters(cur?.n)}</ol>
+    <button class="main second" data-go="#tables" style="margin:20px 0 10px">Таблиця відмінювань</button>
+    <button class="main second" data-go="#progress">Мій прогрес і резервна копія</button></div>`);
+  $('.poster').append($('#poster').content.cloneNode(true));
+}
+
+/* ---------- урок ---------- */
+const unseen = n => L[n].words.map((_, k) => k).filter(k => !S.srs[`${n}w${k}`]);
+function lesson(n) {
+  const l = L[n], next = STEPS.find(s => !(`${n}-${s[0]}` in S.done))?.[0];
+  const sub = { words: `${l.words.length} ${plural(l.words.length, 'слово', 'слова', 'слів')} із прикладами`, verbs: l.verbs.title, grammar: l.topic, tasks: `${l.tasks.length} вправ`, story: 'Читання і 4 запитання' };
+  paint(top('#home', 'Розділи') + `<div class="wrap" style="padding-top:28px">
+    <p class="dim" style="margin:0 0 4px">Розділ ${n}</p><h2 lang="de">${esc(l.title)}</h2><p class="dim" style="margin-top:8px">${esc(l.uk)}</p>
+    <ul class="steps">${STEPS.map(([k, t]) => {
+      const v = S.done[`${n}-${k}`];
+      const r = v === undefined ? '' : k === 'tasks' ? `${v} з ${l.tasks.length}` : k === 'story' ? `${v} з ${l.quiz.length}` : k === 'words' && unseen(n).length ? `ще ${unseen(n).length} нових` : 'готово';
+      return `<li><a href="#lesson-${n}-${k}" class="${k === next ? 'next' : ''}"><strong>${t}</strong><small>${esc(sub[k])}</small><em>${r}</em></a></li>`;
+    }).join('')}</ul>
+    <p class="dim">Весь урок займає близько пів години. Кроки можна розбити на кілька днів.</p></div>`);
+}
+
+/* ---------- картка слова ---------- */
+const word = w => { const m = w[0].match(/^(der|die|das) (.+)/); return m ? `<span class="${m[1]}">${m[1]}</span> ${esc(m[2])}` : esc(w[0]); };
+const prep = w => (w[5] || '').split('+')[0].trim();
+const bare = w => w[3].replace(/[[\]]/g, '');
+const voice = w => `${w[0]} ${prep(w)}. ${bare(w)}`;
+const gapTask = w => {            // речення з пропуском замість слова
+  const gap = w[3].match(/\[(.+?)\]/)[1], noun = /^(der|die|das) /.test(w[0]), tail = gap.split(' ').at(-1);
+  const h = !noun ? (w[1] ? ['дієслово', /^sich /.test(w[0]) && 'sich у потрібній формі', prep(w) && 'прийменник', /^[dD](er|ie|as|en|em)$/.test(tail) ? 'артикль' : /^ein/.test(tail) ? 'неозначений артикль' : tail === 'mir' ? 'займенник' : ''].filter(Boolean).join(' + ') : '')
+    : /^k?ein/i.test(gap) ? (/^k/i.test(gap) ? 'іменник із kein' : 'іменник із неозначеним артиклем') : /^mein/i.test(gap) ? 'іменник із mein' : 'іменник з означеним артиклем';
+  return { t: 'f', top: w[2], ask: h ? `Впиши німецькою: ${h}` : 'Впиши німецькою', q: w[3].replace(/\[.+?\]/, '___'), sub: w[4], a: [gap], noun, voice: bare(w),
+    e: w[0] + (w[5] ? ` ${w[5]}` : '') + (w[1] ? `, ${w[1]}` : '') };
+};
+const back = w => `<div class="w" lang="de">${word(w)}</div>${w[1] ? `<div class="pl" lang="de">${esc(w[1])}</div>` : ''}${w[5] ? `<div class="gov" lang="de">${esc(w[5])}</div>` : ''}<div class="tr">${esc(w[2])}</div>
+  <p class="ex"><span lang="de">${esc(bare(w))}</span><small>${esc(w[4])}</small></p><button class="say" id="say">Послухати</button>`;
+function card(box, w, dir, cb) {     // dir: 'de' – питаємо німецьке, 'uk' – українське
+  const noun = /^(der|die|das) /.test(w[0]);
+  box.innerHTML = `<div class="card"><div class="w" lang="${dir}">${dir === 'de' ? esc(w[0].replace(/^(der|die|das) /, '')) : esc(w[2])}</div>
+    <div class="hint">${dir === 'de' ? (noun ? 'Який артикль і що це означає?' : prep(w) ? 'Що це означає і який тут прийменник?' : w[5] ? 'Що це означає і який далі відмінок?' : 'Що це означає?') : (noun ? 'Згадай німецьке слово з артиклем' : prep(w) ? 'Згадай німецькою, разом із прийменником' : 'Згадай німецьке слово')}</div></div>
+    <button class="main" id="flip">Показати</button>`;
+  $('#flip').onclick = () => {
+    box.innerHTML = `<div class="card">${back(w)}</div><div class="two"><button class="main second" id="no">Ще не знаю</button><button class="main" id="yes">Знаю</button></div>`;
+    $('#say').onclick = () => say(voice(w));
+    $('#no').onclick = () => cb(false); $('#yes').onclick = () => cb(true); $('#yes').focus({ preventScroll: true });
+  };
+  $('#flip').focus({ preventScroll: true });
+}
+const frame = (href, label) => { paint(top(href, label) + '<div class="bar"><i style="width:0"></i></div><div class="wrap" id="box"></div>'); return $('#box'); };
+const step = (i, n) => { $('.bar i').style.width = i / n * 100 + '%'; $('#cnt').textContent = `${Math.min(i + 1, n)} з ${n}`; };
+const end = (big, text, btns) => paint(top('#home', 'Розділи') + `<div class="wrap end">${big ? `<div class="big">${big}</div>` : ''}<h2 lang="uk" style="font-family:var(--ui);font-size:28px">${text[0]}</h2><p class="dim" style="margin:12px 0 24px">${text[1]}</p><div class="acts">${btns.map((b, i) => `<button class="main ${i ? 'second' : ''}" data-go="${b[0]}">${b[1]}</button>`).join('')}</div></div>`);
+
+/* ---------- слова: знайомство, потім самоперевірка ---------- */
+function words(n, quick) {
+  const l = L[n], box = frame(`#lesson-${n}`, 'Слова'), fresh = unseen(n);
+  const ids = fresh.length ? fresh : l.words.map((_, k) => k), N = ids.length, W = i => l.words[ids[i]];
+  let i = 0;
+  const meet = () => {
+    if (i === N) return test();
+    step(i, N);
+    box.innerHTML = `<div class="card">${back(W(i))}</div><div class="two"><button class="main second" id="prev" ${i ? '' : 'disabled'}>Назад</button><button class="main" id="nx">${i < N - 1 ? 'Далі' : 'Перевірити себе'}</button></div>`;
+    $('#say').onclick = () => say(voice(W(i)));
+    $('#prev').onclick = () => { i--; meet(); }; $('#nx').onclick = () => { i++; meet(); };
+  };
+  const test = () => {
+    let q = mix(ids), ok = 0; const missed = new Set();
+    const turn = () => {
+      if (!q.length) { finish(n, 'words'); return end('', ['Слова вивчено', `${N - missed.size} з ${N} ти вписав з першого разу. Завтра вони прийдуть на повторення.`], [[`#lesson-${n}-verbs`, 'До дієслів'], [`#lesson-${n}`, 'До уроку']]); }
+      step(ok, N); const k = q.shift();
+      task(box, gapTask(l.words[k]), y => {
+        if (y) { ok++; const id = `${n}w${k}`; if (!S.srs[id]) rate(id, true); else if (missed.has(k)) rate(id, false); }
+        else { missed.add(k); q.splice(Math.min(3, q.length), 0, k); }
+        turn();
+      });
+    };
+    turn();
+  };
+  quick ? test() : meet();
+}
+
+/* ---------- відмінювання дієслів ---------- */
+const WHO = ['ich', 'du', 'er, sie, es', 'wir', 'ihr', 'sie, Sie'];
+const forms = v => v[2].split(', ');
+const conjTable = list => `<div class="vt"><table><thead><tr><th></th>${list.map(v => `<th scope="col" lang="de">${esc(v[0])}</th>`).join('')}</tr></thead><tbody>${WHO.map((p, i) => `<tr><th scope="row" lang="de">${p}</th>${list.map(v => `<td lang="de">${v[3].includes(i) ? `<mark>${esc(forms(v)[i])}</mark>` : esc(forms(v)[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function conj(box, v, cb) {
+  const f = forms(v), ask = [0, 1, 2, 4];      // wir і sie збігаються зі словниковою формою, крім sein
+  if (v[0] === 'sein') ask.splice(3, 0, 3);
+  box.innerHTML = `<div class="task"><div class="top" lang="de">${esc(v[0])}</div><div class="dim">${esc(v[1])}. Впиши форми теперішнього часу</div>
+    <div class="cj">${WHO.map((p, i) => `<label for="c${i}" lang="de">${p}</label>${ask.includes(i) ? `<input id="c${i}" data-c="${i}" lang="de" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">` : `<span class="given" lang="de">${esc(f[i])}</span>`}`).join('')}</div>
+    <div class="keys">${KEYS.map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div><button class="main" id="chk">Перевірити</button><div id="res" aria-live="polite"></div></div>`;
+  const ins = $$('[data-c]', box); let cur = ins[0];
+  const check = () => {
+    const empty = ins.filter(i => !i.value.trim());
+    if (empty.length === ins.length) return ins[0].focus();
+    let bad = 0;
+    ins.forEach(i => {
+      const right = f[i.dataset.c], mine = i.value.trim().replace(/^(ich|du|er|sie|es|wir|ihr)\s+/i, ''), ok = flat(mine) === flat(right);
+      if (!ok) bad++;
+      const s = document.createElement('span'); s.className = ok ? 'given y' : 'given n'; s.lang = 'de';
+      s.innerHTML = ok ? esc(right) : `${mine ? `<s>${esc(mine)}</s> ` : ''}<b>${esc(right)}</b>`; i.replaceWith(s);
+    });
+    $('.keys', box).remove(); $('#chk').remove();
+    $('#res').innerHTML = `<div class="res ${bad ? 'n' : 'y'}"><b>${bad ? `${ins.length - bad} з ${ins.length}` : 'Правильно'}</b><button id="say">Послухати</button></div><button class="main" id="nx">Далі</button>`;
+    $('#say').onclick = () => say(f.map((x, i) => `${WHO[i].split(',')[0]} ${x}`).join('. '), true);
+    $('#nx').onclick = () => cb(!bad); $('#nx').focus({ preventScroll: true }); $('#nx').scrollIntoView({ block: 'nearest' });
+  };
+  ins.forEach((i, k) => { i.onfocus = () => cur = i; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ins[k + 1] ? ins[k + 1].focus() : check(); } }; });
+  $$('[data-k]', box).forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { cur.setRangeText(b.dataset.k, cur.selectionStart, cur.selectionEnd, 'end'); cur.focus(); }; });
+  $('#chk').onclick = check; ins[0].focus({ preventScroll: true });
+}
+function verbs(n) {
+  const v = L[n].verbs, N = v.list.length;
+  paint(top(`#lesson-${n}`, 'Дієслова') + `<div class="wrap gram"><h2 style="font-family:var(--ui);font-size:28px">${esc(v.title)}</h2><div style="margin-top:16px">${v.text}</div>${conjTable(v.list)}<button class="main" id="ok" style="margin-top:16px">Потренуватися</button></div>`);
+  $('#ok').onclick = () => {
+    const box = frame(`#lesson-${n}`, 'Дієслова'), q = v.list.map((_, k) => k), missed = new Set(); let ok = 0;
+    const turn = () => {
+      if (!q.length) { finish(n, 'verbs'); return end('', ['Дієслова пройдено', `${N - missed.size} з ${N} без помилок із першого разу. Завтра вони прийдуть на повторення.`], [[`#lesson-${n}-grammar`, 'До граматики'], [`#lesson-${n}`, 'До уроку']]); }
+      step(ok, N); const k = q.shift();
+      conj(box, v.list[k], y => {
+        if (y) { ok++; const id = `${n}v${k}`; if (!S.srs[id]) rate(id, true); else if (missed.has(k)) rate(id, false); }
+        else { missed.add(k); q.splice(Math.min(1, q.length), 0, k); }
+        turn();
+      });
+    };
+    turn();
+  };
+}
+
+/* ---------- граматика ---------- */
+function grammar(n) {
+  paint(top(`#lesson-${n}`, 'Граматика') + `<div class="wrap gram"><h2 style="font-family:var(--ui);font-size:30px">${esc(L[n].topic)}</h2><div style="margin-top:16px">${L[n].grammar}</div><button class="main" id="ok" style="margin-top:24px">Зрозуміло, до вправ</button></div>`);
+  $('#ok').onclick = () => { finish(n, 'grammar'); go(`#lesson-${n}-tasks`); };
+}
+
+/* ---------- вправи ---------- */
+const norm = s => s.trim().toLowerCase().replace(/[.,!?„“"”»«]/g, '').replace(/\s+/g, ' ');
+const flat = s => norm(s).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+const KEYS = ['ä', 'ö', 'ü', 'ß'];
+function task(box, t, cb) {
+  const right = t.t === 'c' ? t.o[t.a] : t.t === 'o' ? t.w.join(' ') + '.' : t.a[0];
+  const full = t.t === 'c' && !t.q.includes('___') ? right : t.q ? t.q.replace('___', right) : right;
+  const ask = t.ask || { c: 'Вибери відповідь', f: 'Впиши слово в потрібній формі', o: 'Склади речення', t: 'Переклади німецькою' }[t.t];
+  const q = t.q ? esc(t.q).replace('___', '<span aria-label="пропуск">_____</span>') + (t.h ? ` <span class="dim">(${esc(t.h)})</span>` : '') : esc(t.uk);
+  const field = `<input id="in" aria-label="Відповідь" lang="de" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="keys">${KEYS.map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div><button class="main" id="chk">Перевірити</button>${t.top ? '<button class="main second" id="skip">Не пам’ятаю</button>' : ''}`;
+  box.innerHTML = `<div class="task">${t.top ? `<div class="top">${esc(t.top)}</div>` : ''}<div class="dim">${esc(ask)}</div><div class="q" lang="${t.q ? 'de' : 'uk'}">${q}</div>${t.sub ? `<p class="dim sub">${esc(t.sub)}</p>` : ''}<div id="area">${
+    t.t === 'c' ? `<div class="opts">${t.o.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}</div>`
+    : t.t === 'o' ? '<div class="line"></div><div class="tiles"></div><button class="main" id="chk" disabled>Перевірити</button>' : field}</div><div id="res" aria-live="polite"></div></div>`;
+  const result = (ok, extra = '') => {
+    $$('#area button, #area input').forEach(b => b.disabled = true); $('#chk')?.remove(); $('#skip')?.remove(); $('.keys')?.remove();
+    $('#res').innerHTML = `<div class="res ${ok ? 'y' : 'n'}"><b>${ok ? 'Правильно' : 'Не зовсім'}</b>${ok && t.t === 'c' ? '' : `<p class="a" lang="de">${esc(full)}</p>`}<p>${extra}${esc(t.e)}</p>${t.voice ? '<button id="say">Послухати</button>' : ''}</div><button class="main" id="nx">Далі</button>`;
+    if (t.voice) $('#say').onclick = () => say(t.voice);
+    $('#nx').onclick = () => cb(ok); $('#nx').focus({ preventScroll: true }); $('#nx').scrollIntoView({ block: 'nearest' });
+  };
+  if (t.t === 'c') $$('.opts button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; $$('.opts button')[t.a].classList.add('good'); if (i !== t.a) b.classList.add('bad'); result(i === t.a);
+  });
+  else if (t.t === 'o') {
+    let pool = mix(t.w.map((_, i) => i)); if (pool.every((x, i) => x === i)) pool.reverse();
+    let used = [];
+    const draw = () => {
+      $('.line').innerHTML = used.map(i => `<button data-u="${i}">${esc(t.w[i])}</button>`).join('');
+      $('.tiles').innerHTML = pool.filter(i => !used.includes(i)).map(i => `<button data-p="${i}">${esc(t.w[i])}</button>`).join('');
+      $$('[data-u]').forEach(b => b.onclick = () => { used = used.filter(i => i !== +b.dataset.u); draw(); });
+      $$('[data-p]').forEach(b => b.onclick = () => { used.push(+b.dataset.p); draw(); });
+      $('#chk').disabled = used.length < t.w.length;
+    };
+    draw(); $('#chk').onclick = () => result(used.map(i => t.w[i]).join(' ') === t.w.join(' '));
+  } else {
+    const inp = $('#in');
+    $$('[data-k]').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { inp.setRangeText(b.dataset.k, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus(); }; });
+    const check = () => {
+      if (!inp.value.trim()) return inp.focus();
+      const hit = t.a.some(a => norm(a) === norm(inp.value)), near = !hit && t.a.some(a => flat(a) === flat(inp.value));
+      let why = near ? 'Зверни увагу на літери ä, ö, ü, ß. ' : '';
+      if (t.noun) {
+        const mine = inp.value.trim().split(/\s+/), need = t.a[0].split(' '), last = flat(mine.at(-1)) === flat(need.at(-1));
+        if ((hit || near) && !/^[A-ZÄÖÜ]/.test(mine.at(-1))) why += 'Іменники пишемо з великої літери. ';
+        else if (!hit && !near && last) why = mine.length < need.length ? 'Слово правильне, але бракує артикля. ' : 'Слово правильне, а артикль інший. ';
+      }
+      if (t.top && !t.noun && !hit && !near && t.a[0].includes(' ')) {
+        const mine = flat(inp.value).split(' '), need = flat(t.a[0]).split(' '), what = need.at(-1) === 'mir' ? 'займенник' : 'артикль';
+        if (mine[0] === need[0] && mine.length === need.length && mine.slice(0, -1).join() === need.slice(0, -1).join()) why = `Майже: ${what} інший. `;
+        else if (mine.join() === need.slice(0, -1).join()) why = `Майже: бракує ще одного слова, це ${what}. `;
+        else if (mine[0] === need[0]) why = 'Дієслово правильне, перевір решту. ';
+      }
+      result(hit || near, why);
+    };
+    if (t.top) { $('#skip').onclick = () => result(false); inp.focus({ preventScroll: true }); }
+    $('#chk').onclick = check; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); check(); } };
+  }
+}
+function tasks(n) {
+  const l = L[n], box = frame(`#lesson-${n}`, 'Вправи'), N = l.tasks.length; let i = 0, ok = 0;
+  const turn = () => {
+    if (i === N) {
+      finish(n, 'tasks', ok); const bad = N - ok;
+      return end(`${ok} з ${N}`, [ok >= N * .85 ? 'Чисто спрацьовано' : ok >= N * .6 ? 'Справа рухається' : 'Варто перечитати граматику', bad ? `Завтра ти ще раз побачиш ${bad} ${plural(bad, 'вправу, де була помилка', 'вправи, де були помилки', 'вправ, де були помилки')}.` : 'Жодної помилки.'],
+        ok >= N * .6 ? [[`#lesson-${n}-story`, 'Читати розділ'], [`#lesson-${n}-tasks`, 'Пройти ще раз']] : [[`#lesson-${n}-grammar`, 'До граматики'], [`#lesson-${n}-story`, 'Читати розділ']]);
+    }
+    step(i, N); task(box, l.tasks[i], y => { if (y) ok++; else rate(`${n}t${i}`, false); i++; turn(); });
+  };
+  turn();
+}
+
+/* ---------- розділ ---------- */
+const WORD = /([A-Za-zÄÖÜäöüß]+)/;
+function story(n) {
+  const l = L[n];
+  paint(top(`#lesson-${n}`, 'Розділ') + `<div class="wrap story"><h2 lang="de">${esc(l.title)}</h2><p class="dim" style="font:15px/1.5 var(--ui);margin-bottom:20px">Торкнися слова, щоб побачити переклад.</p>
+    ${l.story.map((p, i) => `<section><p lang="de">${p[0].split(WORD).map((w, k) => k % 2 ? `<span class="g">${w}</span>` : esc(w)).join('')}</p>
+      <div class="tools"><button data-s="${i}">Послухати</button><button data-u="${i}" aria-expanded="false">Переклад</button></div><p class="uk" id="uk${i}" hidden>${esc(p[1])}</p></section>`).join('')}
+    <p class="src">${esc(l.source || 'Текст написано для цього курсу за мотивами казок.')}</p>
+    <button class="main" id="quiz" style="margin-top:24px;font-family:var(--ui)">До запитань</button></div>`);
+  $('.story').onclick = e => {
+    const g = e.target.closest('.g'), s = e.target.closest('[data-s]'), u = e.target.closest('[data-u]');
+    if (g) { const w = g.textContent; hide(); g.classList.add('on'); show(`<b lang="de">${esc(w)}</b>${esc(l.gloss[w.toLowerCase()] || '')}`); }
+    else hide();
+    if (s) say(l.story[s.dataset.s][0], true);
+    if (u) { const p = $('#uk' + u.dataset.u); p.hidden = !p.hidden; u.setAttribute('aria-expanded', !p.hidden); u.textContent = p.hidden ? 'Переклад' : 'Сховати'; }
+  };
+  $('#quiz').onclick = () => {
+    const box = frame(`#lesson-${n}`, 'Запитання'), N = l.quiz.length; let i = 0, ok = 0;
+    const turn = () => {
+      if (i === N) {
+        finish(n, 'story', ok); const nx = PLAN.find(p => p.n === n + 1);
+        return end(`${ok} з ${N}`, [`Розділ ${n} прочитано`, nx ? `Далі: «${esc(nx.uk)}».${L[n + 1] ? '' : ' Цей розділ ще пишеться.'}` : 'Це кінець історії.'], L[n + 1] ? [[`#lesson-${n + 1}`, `Розділ ${n + 1}`], ['#home', 'До розділів']] : [['#home', 'До розділів']]);
+      }
+      step(i, N); task(box, l.quiz[i], y => { if (y) ok++; i++; turn(); });
+    };
+    turn();
+  };
+}
+
+/* ---------- повторення ---------- */
+function review() {
+  const q = mix(due()).slice(0, 30), N = q.length; let i = 0, ok = 0;
+  if (!N) return end('', ['На сьогодні все', 'Нові картки з’являться завтра або після нового уроку.'], [['#home', 'До розділів']]);
+  const box = frame('#home', 'Повторення');
+  const turn = () => {
+    if (i === N) { const r = due().length; return end(`${ok} з ${N}`, ['Повторення завершено', 'Що знав, повернеться пізніше. Що забув, прийде завтра.'], r ? [['#review', `Ще ${r}`], ['#home', 'До розділів']] : [['#home', 'До розділів']]); }
+    step(i, N); const id = q[i], x = item(id), cb = y => { if (y) ok++; rate(id, y); i++; turn(); };
+    id.includes('v') ? conj(box, x, cb) : Array.isArray(x) ? card(box, x, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : task(box, x, cb);
+  };
+  turn();
+}
+
+/* ---------- прогрес ---------- */
+function progress() {
+  const ids = Object.keys(S.srs).filter(item), w = ids.filter(i => i.includes('w'));
+  const strong = w.filter(i => S.srs[i][0] >= 4).length;
+  paint(top('#home', 'Розділи') + `<div class="wrap set" style="padding-top:28px"><h2 style="font-family:var(--ui);font-size:30px">Мій прогрес</h2>
+    <p style="margin-top:14px">Слів у роботі: <b>${w.length}</b>. Міцно запам’ятав: <b>${strong}</b>. Помилок на повторенні: <b>${ids.filter(i => i.includes('t')).length}</b>.</p>
+    ${canSave ? '' : '<p><b>Браузер не дозволяє зберігати прогрес.</b> Можливо, відкрито приватне вікно.</p>'}
+    <h3>Зберегти копію</h3><p class="dim">Прогрес живе лише в цьому браузері. Скопіюй код і збережи його в нотатках або встав на іншому пристрої.</p>
+    <textarea id="out" readonly aria-label="Код прогресу"></textarea><button class="main" id="copy">Скопіювати код</button>
+    <h3>Відновити з копії</h3><p class="dim">Код замінить прогрес, який є зараз.</p><textarea id="inp" aria-label="Встав код"></textarea><button class="main second" id="load">Відновити</button>
+    <h3>Почати спочатку</h3><button class="main second" id="wipe">Стерти прогрес</button></div>`);
+  $('#out').value = JSON.stringify(S);
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#out').value); note('Скопійовано.'); } catch { $('#out').select(); note('Код виділено, скопіюй його вручну.'); } };
+  $('#load').onclick = () => {
+    try { const o = JSON.parse($('#inp').value); if (o?.v !== 1) throw 0; S = clean(o); save(); progress(); note('Прогрес відновлено.'); }
+    catch { note('Код не підходить. Перевір, чи скопійовано його повністю.'); }
+  };
+  let sure = false; $('#wipe').onclick = e => { if (!sure) { sure = true; e.target.textContent = 'Точно стерти? Натисни ще раз'; return; } S = clean(null); save(); progress(); note('Прогрес стерто.'); };
+}
+
+/* ---------- таблиця відмінювань ---------- */
+const ROWS = ['Nominativ|хто? що?', 'Akkusativ|кого? що?', 'Dativ|кому? де?', 'Genitiv|чий?'];
+const grid = (head, rows, cells) => `<table><thead><tr><th></th>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${cells.map((r, i) => {
+  const [a, b] = rows[i].split('|'); return `<tr><th scope="row"><b lang="de">${a}</b>${b ? `<small>${b}</small>` : ''}</th>${r.split(' ').map((c, k) => `<td lang="de">${i && c !== '–' && c !== cells[0].split(' ')[k] ? `<mark>${c}</mark>` : c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+const RODY = ['чол.', 'жін.', 'сер.', 'мн.'];
+const STRONG = ['essen|isst|їсти', 'fressen|frisst|жерти, їсти (про тварин)', 'geben|gibt|давати', 'treffen|trifft|зустрічати', 'vergessen|vergisst|забувати', 'werfen|wirft|кидати', 'sterben|stirbt|помирати', 'brechen|bricht|ламати', 'werden|wird|ставати', 'sehen|sieht|бачити', 'stehlen|stiehlt|красти', 'geschehen|geschieht|ставатися (es geschieht)', 'fallen|fällt|падати', 'gefallen|gefällt|подобатися', 'fangen|fängt|ловити', 'halten|hält|тримати', 'lassen|lässt|лишати, дозволяти', 'wachsen|wächst|рости', 'laufen|läuft|бігти, іти'];
+const tablesHtml = () => {
+  const verbs = Object.values(L).flatMap(l => l.words).filter(w => w[5]);
+  const vs = c => verbs.filter(w => w[5].endsWith(c)).map(w => `<li><span lang="de"><b>${esc(w[0])}</b> ${esc(prep(w))}</span><small>${esc(w[2])}</small></li>`).join('');
+  const parts = [
+    ['Артиклі', `<h3>Означений: der, die, das</h3>${grid(RODY, ROWS, ['der die das die', 'den die das die', 'dem der dem den', 'des der des der'])}
+      <h3>Неозначений: ein</h3>${grid(RODY, ROWS, ['ein eine ein –', 'einen eine ein –', 'einem einer einem –', 'eines einer eines –'])}
+      <h3>mein, kein</h3>${grid(RODY, ROWS, ['mein meine mein meine', 'meinen meine mein meine', 'meinem meiner meinem meinen', 'meines meiner meines meiner'])}
+      <p>Так само <i>kein, dein, sein, ihr, unser, euer, Ihr</i>.</p>
+      <h3>Коли змінюється сам іменник</h3>
+      <p>Dativ множини додає <b>-n</b>: <i>die Kinder, mit den Kinder<b>n</b></i>. Не додає, якщо множина вже на -n або на -s.</p>
+      <p>Genitiv чоловічого й середнього роду додає <b>-s</b> або <b>-es</b>: <i>das Ende des Märchen<b>s</b></i>.</p>
+      <p>Деякі слова чоловічого роду мають <b>-n</b> або <b>-en</b> всюди, крім Nominativ: <i>der Mensch, den Mensch<b>en</b></i>; <i>der Junge, den Junge<b>n</b></i>; <i>der Nachbar, den Nachbar<b>n</b></i>.</p>`],
+    ['Займенники', grid(['Nom.', 'Akk.', 'Dat.'], ['я', 'ти', 'він', 'вона', 'воно', 'ми', 'ви', 'вони', 'Ви', 'хто', 'що'], ['ich mich mir', 'du dich dir', 'er ihn ihm', 'sie sie ihr', 'es es ihm', 'wir uns uns', 'ihr euch euch', 'sie sie ihnen', 'Sie Sie Ihnen', 'wer wen wem', 'was was –']).replace(/<\/?mark>/g, '')],
+    ['Прийменники', `<h3>Завжди Akkusativ</h3><p class="de">durch, für, gegen, ohne, um</p><h3>Завжди Dativ</h3><p class="de">aus, außer, bei, mit, nach, seit, von, zu</p>
+      <h3>Куди? Akkusativ. Де? Dativ</h3><p class="de">in, an, auf, unter, über, vor, hinter, neben, zwischen</p>
+      <p><i>Ich gehe in <b>den</b> Wald.</i> Куди? <i>Ich bin in <b>dem</b> Wald (im Wald).</i> Де?</p>
+      <h3>Genitiv</h3><p class="de">während, wegen, trotz, statt</p>
+      <h3>Скорочення</h3><p><i>im</i> = in dem, <i>am</i> = an dem, <i>beim</i> = bei dem, <i>vom</i> = von dem, <i>zum</i> = zu dem, <i>zur</i> = zu der, <i>ins</i> = in das, <i>ans</i> = an das</p>`],
+    ['Прикметники', `<p>Закінчення залежить від того, що стоїть перед прикметником.</p>
+      <h3>Після der, die, das</h3><p class="de">der alte Mann</p>${grid(RODY, ROWS, ['-e -e -e -en', '-en -e -e -en', '-en -en -en -en', '-en -en -en -en'])}
+      <h3>Після ein, kein, mein</h3><p class="de">ein alter Mann</p>${grid(RODY, ROWS, ['-er -e -es -en', '-en -e -es -en', '-en -en -en -en', '-en -en -en -en'])}
+      <h3>Без артикля</h3><p class="de">alter Wein</p>${grid(RODY, ROWS, ['-er -e -es -e', '-en -e -es -e', '-em -er -em -en', '-en -er -en -er'])}`],
+    ['Відмінювання дієслів', `<h3>Звичайні</h3><p>Корінь + закінчення: <i>ich -e, du -st, er -t, wir -en, ihr -t, sie -en</i>. Після <b>-t</b> і <b>-d</b> додається e: <i>du wartest</i>.</p>
+      ${Object.values(L).map(l => `<h3>${esc(l.verbs.title)}</h3>${conjTable(l.verbs.list)}`).join('')}
+      <h3>Інші сильні дієслова з казок</h3><p>Форма для <i>er</i>. Для <i>du</i> та сама голосна.</p>
+      <ul class="vs">${STRONG.map(s => { const [a, b, c] = s.split('|'); return `<li><span lang="de"><b>${a}</b> – er ${b}</span><small>${c}</small></li>`; }).join('')}</ul>`],
+    ['Дієслово + відмінок', `<p>Усе, що вже було в уроках. Список росте разом із ними.</p><h3>Akkusativ</h3><ul class="vs">${vs('Akkusativ')}</ul><h3>Dativ</h3><ul class="vs">${vs('Dativ')}</ul>`]
+  ];
+  return `<div class="jump">${parts.map((p, i) => `<button data-j="${i}">${p[0]}</button>`).join('')}</div>${parts.map((p, i) => `<section data-s${i}><h2>${p[0]}</h2>${p[1]}</section>`).join('')}`;
+};
+const tables = () => { paint(top('#home', 'Розділи') + `<div class="wrap gram tabs">${tablesHtml()}</div>`); $('#tb').remove(); };
+document.addEventListener('click', e => {
+  const j = e.target.closest('[data-j]'), d = $('#tab');
+  if (j) return j.closest('.tabs').querySelector(`[data-s${j.dataset.j}]`).scrollIntoView({ block: 'start' });
+  if (e.target.closest('#tb')) {       // поверх екрана, щоб не загубити вправу
+    menu(false);
+    d.innerHTML = `<header><span class="ttl">Таблиця відмінювань</span><button id="tc">Закрити</button></header><div class="wrap gram tabs">${tablesHtml()}</div>`;
+    d.showModal(); d.scrollTop = 0;
+  } else if (e.target.closest('#tc') || e.target === d) d.close();
+});
+
+/* ---------- маршрути ---------- */
+function route() {
+  const h = location.hash.slice(1), m = h.match(/^lesson-(\d+)(?:-(words|test|verbs|grammar|tasks|story))?$/);
+  if (m && L[m[1]]) return ({ words, test: n => words(n, true), verbs, grammar, tasks, story }[m[2]] || lesson)(+m[1]);
+  ({ review, progress, tables }[h] || home)();
+}
+app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+addEventListener('hashchange', route);
+route();
+if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}

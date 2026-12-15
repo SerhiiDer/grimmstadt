@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Nacht über Grimmstadt</title>
+<meta name="claude:search" content="German learning app for Ukrainian speakers, built as a serial noir detective story with fairy-tale mystery. Each lesson has word cards with spaced repetition, a grammar note, interactive exercises and a story chapter with tap-to-translate words. Dark petrol night look with a red-coated figure and a wolf shadow. Similar to Duolingo, Anki or a graded reader.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d262c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Grimmstadt">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <noscript>Для роботи потрібен JavaScript.</noscript>
+</main>
+<dialog id="tab" aria-label="Таблиця відмінювань"></dialog>
+<div id="tip" role="status" aria-live="polite" hidden></div>
+
+<template id="poster">
+<svg viewBox="0 0 800 560" role="img" aria-label="Жінка в червоному плащі під ліхтарем, а за нею на стіні тінь вовка">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d262c"/><stop offset="1" stop-color="#2c5a5f"/></linearGradient>
+    <radialGradient id="pool" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#d9e4d4"/><stop offset=".55" stop-color="#8fb0a8"/><stop offset="1" stop-color="#3b696b"/></radialGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36625f"/><stop offset="1" stop-color="#0d262c"/></linearGradient>
+    <clipPath id="wall"><path d="M214 470V196h34v-38h34v-38h34V84h34V52h100v32h34v36h34v38h34v38h34v274z"/></clipPath>
+  </defs>
+  <path fill="url(#sky)" d="M-1600 0h4000v560h-4000z"/>
+  <g id="hs"><path fill="#24494f" d="M0 470V250h26v-26h26v-26h44v26h26v26h26v60l40-70 44 70v160z"/><path fill="#17363c" d="M0 470V330l70-96 70 96v-18h74v158z"/></g><use href="#hs" x="-1070"/><use href="#hs" x="-856"/><use href="#hs" x="-642"/><use href="#hs" x="-428"/><use href="#hs" x="-214"/><use href="#hs" x="800"/><use href="#hs" x="1014"/><use href="#hs" x="1228"/><use href="#hs" x="1442"/><use href="#hs" x="1656"/>
+  <path fill="#24494f" d="M0 470V250h26v-26h26v-26h44v26h26v26h26v60l40-70 44 70v160zM586 470V270l50-84 50 84v-40h22v-26h22v-24h40v24h22v26h8v240z"/>
+  <path fill="#17363c" d="M0 470V330l70-96 70 96v-18h74v158zM586 470V318h60v22l78-104 76 100v134z"/>
+  <path fill="url(#pool)" d="M214 470V196h34v-38h34v-38h34V84h34V52h100v32h34v36h34v38h34v38h34v274z"/>
+  <g clip-path="url(#wall)">
+    <path fill="#14343a" d="M586 470H318c4-40 2-66-10-92-14 6-30 8-44 4-10-3-12-10-6-15l26-12c-12 2-26 1-38-3-9-3-11-11-5-18 16-18 38-30 60-40 10-22 24-40 42-54-2-30 4-58 18-84 16 18 28 40 34 64 12-20 28-36 48-48 4 30 0 58-10 84 34 22 58 54 72 94 12 34 40 70 81 90z"/>
+    <path fill="#d9e4d4" d="M334 282c10-9 24-12 36-8-7 10-22 14-36 8z"/>
+    <path fill="#b9cdc4" d="m272 354 8 14 7-15 8 13 7-15 8 12 4-14z"/>
+  </g>
+  <path fill="url(#road)" d="M-1600 462h4000v98h-4000z"/>
+  <path fill="#0d262c" opacity=".5" d="M-1600 462h4000v7h-4000z"/>
+  <g fill="#c9dad2"><path d="M44 366h20v30H44zM76 366h20v30H76zM706 372h18v28h-18z" opacity=".75"/><path d="M736 372h18v28h-18z" opacity=".35"/></g>
+  <g><path fill="#0a1d22" d="M612 506V262h8v244zM600 506h32v8h-32zM602 262h28l-5-42h-18z"/><path fill="#f2f4e6" d="M606 258h20l-4-34h-12z"/><path fill="#0a1d22" d="M600 222h32l-10-14h-12z"/></g>
+  <g>
+    <path fill="#0a1d22" opacity=".55" d="M392 520c-60 4-120 14-170 34h90c40-14 80-24 116-30z"/>
+    <path fill="#0a1d22" d="M386 494h11v25h-15zM409 494h11l5 25h-15z"/>
+    <path fill="#e2362f" d="M403 352c-17 0-26 14-26 32 0 9 2 15 5 20-12 10-17 28-20 48l-9 50c32 9 68 9 100 0l-9-50c-3-20-8-38-20-48 3-5 5-11 5-20 0-18-9-32-26-32z"/>
+    <path fill="#a81f22" d="M403 352c-17 0-26 14-26 32 0 9 2 15 5 20-12 10-17 28-20 48l-9 50c12 3 24 5 36 6 2-40 0-72 6-104-8-8-10-18-8-30 1-9 7-17 16-22z"/>
+  </g>
+  <g stroke="#d9e4d4" stroke-width="1.5" opacity=".28"><path d="M60 20 38 92M150 120l-22 72M120 320l-20 66M214 30l-20 66M300 4l-14 44M520 20l-22 72M560 110l-20 66M660 40l-22 72M700 180l-20 66M770 60l-22 72M760 300l-20 66M560 330l-20 66M30 180l-20 66M250 420l-20 66M480 440l-20 66M680 440l-20 66M330 500l-14 44M560 500l-14 44"/></g>
+</svg>
+</template>
+
+<script src="lessons/index.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

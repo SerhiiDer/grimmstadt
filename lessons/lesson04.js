@@ -1,0 +1,114 @@
+// Урок 4. Формат описано в README.md
+addLesson({
+  n: 4,
+  title: "Sieben kleine Zeugen",
+  uk: "Семеро маленьких свідків",
+  topic: "Закінчення прикметників",
+
+  words: [
+    ["das Auge", "die Augen", "око", "[Das Auge] ist gelb.", "Око жовте."],
+    ["der Mann", "die Männer", "чоловік", "Vor mir steht [ein Mann].", "Переді мною стоїть чоловік."],
+    ["der Zeuge", "die Zeugen", "свідок", "[Der Zeuge] sagt nichts.", "Свідок нічого не каже."],
+    ["der Gast", "die Gäste", "гість, відвідувач", "[Der Gast] trinkt Kaffee.", "Відвідувач п’є каву."],
+    ["der Name", "die Namen", "ім’я, прізвище", "[Der Name] ist wichtig.", "Ім’я важливе."],
+    ["die Geschichte", "die Geschichten", "історія", "Das ist [eine Geschichte] ohne Ende.", "Це історія без кінця."],
+    ["gefallen", "es gefällt", "подобатися", "Das Bild [gefällt mir].", "Картина мені подобається.", "+ Dativ"],
+    ["zeigen", "er zeigt", "показувати, вказувати", "Er [zeigt auf das] Bild.", "Він показує на картину.", "auf + Akkusativ"],
+    ["verkaufen", "er verkauft", "продавати", "Er [verkauft das] Buch an einen Mann.", "Він продає книгу одному чоловікові.", "+ Akkusativ"],
+    ["lachen", "er lacht", "сміятися", "Herr Wolf [lacht über den] Detektiv.", "Пан Вольф сміється з детектива.", "über + Akkusativ"],
+    ["geben", "er gibt", "давати (кому?)", "Ich [gebe dem] Mann das Papier.", "Я даю чоловікові папір.", "+ Dativ"],
+    ["lesen", "er liest", "читати", "Er [liest den] Satz.", "Він читає речення.", "+ Akkusativ"],
+    ["schlafen", "er schläft", "спати", "Die junge Frau [schläft].", "Молода жінка спить."],
+    ["groß", "", "великий; високий", "Der Mann ist [groß].", "Чоловік високий."],
+    ["jung", "", "молодий", "Die Frau ist [jung].", "Жінка молода."],
+    ["freundlich", "", "привітний", "Der Wolf ist nicht [freundlich].", "Вовк не привітний."],
+    ["reich", "", "багатий", "Der Mann ohne Schatten ist [reich].", "Чоловік без тіні багатий."],
+    ["wichtig", "", "важливий", "Das Ende ist [wichtig].", "Кінець важливий."],
+    ["laut", "", "гучний; вголос", "Er liest den Satz [laut].", "Він читає речення вголос."],
+    ["langsam", "", "повільний, повільно", "Ich drehe mich [langsam] um.", "Я повільно обертаюся."],
+    ["nichts", "", "нічого", "Wir sagen [nichts].", "Ми нічого не кажемо."]
+  ],
+
+  // відмінювання: [дієслово, переклад, "ich, du, er, wir, ihr, sie", які форми виділити (0–5)]
+  verbs: {
+    title: "Модальні дієслова і wissen",
+    text: `
+      <p>Могти, мусити, хотіти, знати. Тут два правила:</p>
+      <p>1. Форми <i>ich</i> та <i>er</i> однакові й без закінчення: <i>ich kann, er kann</i>.<br>2. В однині інша голосна, ніж у множині: <i>ich k<b>a</b>nn, wir k<b>ö</b>nnen</i>.</p>
+      <p>Після модального друге дієслово стоїть у кінці й не змінюється:</p>
+      <p class="de">Ich kann den Satz lesen.</p>
+      <p><i>Wissen</i> не модальне, але поводиться так само. <i>Wissen</i> – знати факт, <i>kennen</i> – бути знайомим: <i>Ich weiß es. Ich kenne ihn.</i></p>`,
+    list: [
+      ["können", "могти, вміти", "kann, kannst, kann, können, könnt, können", "012"],
+      ["müssen", "мусити", "muss, musst, muss, müssen, müsst, müssen", "012"],
+      ["wollen", "хотіти", "will, willst, will, wollen, wollt, wollen", "012"],
+      ["wissen", "знати", "weiß, weißt, weiß, wissen, wisst, wissen", "012"]
+    ]
+  },
+
+  grammar: `
+    <p>Найстрашніша таблиця німецької тримається на одній ідеї: <b>хтось у групі слів має показати рід</b>. Якщо це зробив артикль, прикметник відпочиває. Якщо ні, працює прикметник.</p>
+    <h3>Артикль показав рід</h3>
+    <p class="de">der alte Mann<br>die junge Frau<br>das kleine Zimmer</p>
+    <p>Після <i>der, die, das</i> в однині просто <b>-e</b>.</p>
+    <h3>Артикль промовчав</h3>
+    <p class="de">ein alter Mann<br>ein kleines Zimmer</p>
+    <p><i>Ein</i> однаковий для чоловічого й середнього роду, тож рід показує прикметник: <i>de<b>r</b></i> дає <i>alte<b>r</b></i>, <i>da<b>s</b></i> дає <i>kleine<b>s</b></i>. З жіночим усе видно одразу: <i>eine junge Frau</i>.</p>
+    <h3>Коли завжди -en</h3>
+    <p class="de">Ich sehe einen alten Mann.<br>ein Mann mit einem alten Mantel</p>
+    <p>Якщо є артикль, то <b>-en</b> буде у двох випадках:</p>
+    <p>1. чоловічий рід в Akkusativ: <i>den alt<b>en</b> Mann, einen alt<b>en</b> Mann</i>;<br>2. увесь Dativ: <i>dem alt<b>en</b> Mann, einer klein<b>en</b> Stadt</i>.</p>
+    <h3>Множина</h3>
+    <p class="de">sieben kleine Männer<br>die sieben kleinen Männer</p>
+    <p>Без артикля <b>-e</b>, після <i>die</i> або <i>meine</i> – <b>-en</b>.</p>
+    <p>Повна таблиця є за кнопкою «Таблиця», розділ «Прикметники». А якщо прикметник стоїть після іменника, закінчення немає: <i>Der Mann ist alt.</i></p>`,
+
+  tasks: [
+    { t: "c", q: "Der ___ Mann lacht.", o: ["alter", "alte", "alten"], a: 1, e: "Der уже показав рід, прикметнику досить -e." },
+    { t: "c", q: "Ein ___ Mann lacht.", o: ["alter", "alte", "alten"], a: 0, e: "Ein роду не показує, тож це робить прикметник: alter, як der." },
+    { t: "c", q: "Ich sehe einen ___ Mann.", o: ["alter", "alte", "alten"], a: 2, e: "Чоловічий рід в Akkusativ: завжди -en." },
+    { t: "c", q: "Ein Mann mit einem ___ Mantel stand vor der Tür.", o: ["alten", "altem", "alter"], a: 0, e: "Речення з твого тесту, і ти тоді відповів правильно. Dativ після артикля: -en." },
+    { t: "f", q: "Das ist ein ___ Zimmer.", h: "klein", a: ["kleines"], e: "Das Zimmer. Ein мовчить, рід показує прикметник: kleines, як das." },
+    { t: "f", q: "Das ___ Zimmer ist leer.", h: "klein", a: ["kleine"], e: "Das уже показало рід, тому просто -e." },
+    { t: "f", q: "Sie trägt einen ___ Mantel.", h: "rot", a: ["roten"], e: "Чоловічий рід в Akkusativ: -en." },
+    { t: "c", q: "An einem Tisch sitzen sieben ___ Männer.", o: ["kleinen", "kleiner", "kleine"], a: 2, e: "Множина без артикля: -e." },
+    { t: "c", q: "Die sieben ___ Männer trinken Milch.", o: ["kleinen", "kleine", "kleiner"], a: 0, e: "Множина після die: -en." },
+    { t: "f", q: "Ich wohne in einer ___ Stadt.", h: "klein", a: ["kleinen"], e: "Де? Dativ після артикля: -en. Це теж із твого тесту." },
+    { t: "f", q: "Eine ___ Frau schläft.", h: "jung", a: ["junge"], e: "Жіночий рід в Nominativ: і після die, і після eine буде -e." },
+    { t: "c", q: "Er hat ___ Augen.", o: ["gelben", "gelbe", "gelber"], a: 1, e: "Множина без артикля: -e." },
+    { t: "f", q: "Wir suchen den ___ Mann.", h: "reich", a: ["reichen"], e: "Чоловічий рід в Akkusativ: -en." },
+    { t: "c", q: "Das Lächeln gefällt ___ nicht.", o: ["mich", "ich", "mir"], a: 2, e: "Gefallen + Dativ: подобатися кому? Mir." },
+    { t: "c", q: "Er verkauft die Enden ___ einen reichen Mann.", o: ["an", "mit", "von"], a: 0, e: "Verkaufen an + Akkusativ: продавати комусь." },
+    { t: "o", uk: "Переді мною стоїть високий чоловік.", w: ["Vor", "mir", "steht", "ein", "großer", "Mann"], e: "Дієслово на другому місці. Ein мовчить, тому großer." },
+    { t: "t", uk: "Я бачу старого чоловіка.", a: ["Ich sehe einen alten Mann", "Ich sehe den alten Mann"], e: "Akkusativ, чоловічий рід: einen alten Mann або den alten Mann." }
+  ],
+
+  story: [
+    ["Ich drehe mich langsam um. Vor mir steht ein großer Mann mit einem grauen Bart. Er hat gelbe Augen und ein freundliches Lächeln. Das freundliche Lächeln gefällt mir nicht.", "Я повільно обертаюся. Переді мною стоїть високий чоловік із сірою бородою. У нього жовті очі й привітна усмішка. Привітна усмішка мені не подобається."],
+    ["„Mein Name ist Wolf“, sagt er. „Ein ganz normaler Name. Was machen Sie in meinem kleinen Zimmer?“", "«Моє прізвище Вольф, – каже він. – Цілком звичайне прізвище. Що ви робите в моїй маленькій кімнаті?»"],
+    ["„Ich suche eine alte Frau“, sage ich.", "«Я шукаю стару жінку», – кажу я."],
+    ["Er lacht. „Eine alte Frau und ein Wolf. Das ist eine sehr alte Geschichte, Herr Falk.“", "Він сміється. «Стара жінка і вовк. Це дуже стара історія, пане Фальк»."],
+    ["Plötzlich ist es dunkel. Ich höre schnelle Schritte. Dann brennt das Licht wieder, und Herr Wolf ist weg. Nur sein grauer Hut liegt noch da.", "Раптом стає темно. Я чую швидкі кроки. Потім світло знову горить, а пана Вольфа немає. Лише його сірий капелюх іще лежить."],
+    ["Ich gehe zurück in die Bar. Die Gäste sind weg. Nur an einem langen Tisch sitzen sieben kleine Männer. Sie tragen rote Mützen und trinken heiße Milch. Auch der Barmann sitzt dort.", "Я повертаюся в бар. Відвідувачів немає. Лише за довгим столом сидять семеро маленьких чоловіків. На них червоні шапки, і вони п’ють гаряче молоко. Бармен теж сидить там."],
+    ["„Wir sind Zeugen“, sagt der erste Mann. „Wir sehen alles“, sagt der zweite. „Aber wir sagen nichts“, sagt der dritte.", "«Ми свідки», – каже перший чоловік. «Ми все бачимо», – каже другий. «Але нічого не кажемо», – каже третій."],
+    ["Ich lege das kleine Stück Papier auf den Tisch. Plötzlich ist es sehr still.", "Я кладу клаптик паперу на стіл. Раптом стає дуже тихо."],
+    ["„Das ist unser Ende“, sagt der Barmann leise. „Wir suchen es seit drei Tagen. Und seit drei Tagen schläft sie.“", "«Це наш кінець, – тихо каже бармен. – Ми шукаємо його вже три дні. І вже три дні вона спить»."],
+    ["Er zeigt auf das alte Bild über der Theke. Die junge Frau hat schwarze Haare, weiße Haut und rote Lippen. Und sie hat geschlossene Augen.", "Він показує на стару картину над стійкою. У молодої жінки чорне волосся, біла шкіра й червоні губи. І заплющені очі."],
+    ["„Geben Sie uns das Ende“, sagt er. „Dann sagen wir Ihnen alles.“", "«Віддайте нам кінець, – каже він. – Тоді ми вам усе скажемо»."],
+    ["Ich gebe ihm das Papier. Er liest den kurzen Satz laut. Auf dem alten Bild öffnet die junge Frau die Augen.", "Я даю йому папір. Він читає коротке речення вголос. На старій картині молода жінка розплющує очі."],
+    ["„Der Wolf arbeitet nicht allein“, sagt der Barmann. „Er verkauft die Enden an einen reichen Mann.“", "«Вовк працює не сам, – каже бармен. – Він продає кінці одному багатому чоловікові»."],
+    ["„Wie heißt der Mann?“", "«Як звати цього чоловіка?»"],
+    ["„Er hat keinen Namen“, sagt der kleine Mann. „Und er hat keinen Schatten.“", "«У нього немає імені, – каже маленький чоловік. – І в нього немає тіні»."]
+  ],
+
+  quiz: [
+    { t: "c", q: "Was gefällt Emil nicht?", o: ["Das freundliche Lächeln", "Der graue Hut", "Die heiße Milch"], a: 0, e: "Das freundliche Lächeln gefällt mir nicht." },
+    { t: "c", q: "Was trinken die sieben Männer?", o: ["Kalten Kaffee", "Roten Wein", "Heiße Milch"], a: 2, e: "Sie trinken heiße Milch." },
+    { t: "c", q: "Was macht die junge Frau auf dem Bild am Ende?", o: ["Sie schläft", "Sie öffnet die Augen", "Sie singt ein Lied"], a: 1, e: "Бармен прочитав кінець уголос, і die junge Frau öffnet die Augen." },
+    { t: "c", q: "An wen verkauft der Wolf die Enden?", o: ["An den Barmann", "An Frau Roth", "An einen Mann ohne Schatten"], a: 2, e: "An einen reichen Mann. Er hat keinen Namen und keinen Schatten." }
+  ],
+
+  gloss: {
+    ich: "я", drehe: "обертаюся (sich umdrehen)", mich: "мене, себе (ich, Akkusativ)", langsam: "повільно", um: "частина дієслова umdrehen – обернутися", vor: "перед", mir: "мені, мною (ich, Dativ)", steht: "стоїть (stehen)", ein: "неозначений артикль", großer: "великий, високий (groß)", mann: "чоловік", mit: "з (+ Dativ)", einem: "неозначений артикль, Dativ", grauen: "сірий (grau), Dativ", bart: "борода, чол. рід", er: "він", hat: "має (haben)", gelbe: "жовті (gelb)", augen: "очі (das Auge)", und: "і, та; а", freundliches: "привітна (freundlich), рід показує прикметник", lächeln: "усмішка, сер. рід", das: "означений артикль, сер. рід; це", freundliche: "привітна (freundlich), рід показує артикль", gefällt: "подобається (gefallen + Dativ)", nicht: "не", mein: "мій", name: "ім’я, прізвище", ist: "є (sein)", wolf: "вовк; тут ще й прізвище Вольф", sagt: "каже (sagen)", ganz: "цілком", normaler: "звичайний (normal)", was: "що", machen: "робити, робите", sie: "вона; вони; з великої – Ви", in: "у, в", meinem: "мій, Dativ (mein)", kleinen: "маленький (klein), Dativ", zimmer: "кімната", suche: "шукаю (suchen)", eine: "неозначений артикль, жін. рід", alte: "стара, старе (alt)", frau: "жінка; пані", sage: "кажу (sagen)", lacht: "сміється (lachen)", sehr: "дуже", geschichte: "історія", herr: "пан", falk: "прізвище Фальк", plötzlich: "раптом", es: "воно, його; тут безособове", dunkel: "темно", höre: "чую (hören)", schnelle: "швидкі (schnell)", schritte: "кроки (der Schritt)", dann: "потім, тоді", brennt: "горить (brennen)", licht: "світло", wieder: "знову", weg: "немає, зник", nur: "лише", sein: "його", grauer: "сірий (grau)", hut: "капелюх", liegt: "лежить (liegen)", noch: "ще", da: "тут, там", gehe: "іду (gehen)", zurück: "назад", die: "означений артикль, жін. рід або множина", bar: "бар, жін. рід", gäste: "гості, відвідувачі (der Gast)", sind: "є (sein)", an: "за, біля; verkaufen an – продавати комусь", langen: "довгий (lang), Dativ", tisch: "стіл", sitzen: "сидять", sieben: "сім", kleine: "маленькі, маленький (klein)", männer: "чоловіки (der Mann)", tragen: "носять, мають на собі", rote: "червоні (rot)", mützen: "шапки (die Mütze)", trinken: "п’ють", heiße: "гаряче (heiß)", milch: "молоко, жін. рід", auch: "теж", der: "артикль: чол. рід Nominativ або жін. рід Dativ", barmann: "бармен", sitzt: "сидить (sitzen)", dort: "там", wir: "ми", zeugen: "свідки (der Zeuge)", erste: "перший", sehen: "бачимо", alles: "усе", zweite: "другий", aber: "але", sagen: "казати, кажемо", nichts: "нічого", dritte: "третій", lege: "кладу (legen)", stück: "шматок, сер. рід", papier: "папір, сер. рід", auf: "на", den: "означений артикль, чол. рід, Akkusativ", still: "тихо", unser: "наш", ende: "кінець", leise: "тихо", suchen: "шукаємо", seit: "від, уже протягом (+ Dativ)", drei: "три", tagen: "дні (der Tag), Dativ множини", schläft: "спить (schlafen)", zeigt: "показує (zeigen auf)", bild: "картина", über: "над", theke: "барна стійка, жін. рід", junge: "молода (jung)", schwarze: "чорні (schwarz)", haare: "волосся, множина (das Haar)", weiße: "біла (weiß)", haut: "шкіра, жін. рід", lippen: "губи (die Lippe)", geschlossene: "заплющені (schließen)", geben: "давати; geben Sie – дайте", uns: "нам, нас", ihnen: "Вам (Sie, Dativ)", gebe: "даю (geben)", ihm: "йому (er, Dativ)", liest: "читає (lesen)", kurzen: "коротке (kurz), Akkusativ", satz: "речення, чол. рід", laut: "вголос, гучно", dem: "означений артикль, чол. або сер. рід, Dativ", alten: "стара (alt), Dativ", öffnet: "відкриває (öffnen)", arbeitet: "працює (arbeiten)", allein: "сам, один", verkauft: "продає (verkaufen)", enden: "кінці (das Ende)", einen: "неозначений артикль, чол. рід, Akkusativ", reichen: "багатий (reich), Akkusativ", wie: "як", heißt: "зветься (heißen)", keinen: "жодного, немає (kein), Akkusativ", namen: "ім’я, Akkusativ (der Name)", schatten: "тінь"
+  }
+});
