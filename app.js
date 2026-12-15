@@ -10,7 +10,7 @@ const KEY = 'grimmstadt-v1';
 const clean = o => {           // приймаємо лише відомі поля потрібного типу
   const r = { v: 1, r: Number.isFinite(o?.r) ? o.r : 0, done: {}, srs: {} };   // r – коли востаннє стерто чи відновлено
   for (const [k, v] of Object.entries(o?.done || {})) if (/^\d+-(words|verbs|grammar|translate|story)$/.test(k) && Number.isFinite(v)) r.done[k] = v;
-  for (const [k, v] of Object.entries(o?.srs || {})) if (/^\d+[wvp]\d+$/.test(k) && Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) r.srs[k] = v;
+  for (const [k, v] of Object.entries(o?.srs || {})) if (/^\d+([wvp]\d+|g[a-zäöüß]+)$/.test(k) && Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(Number.isFinite)) r.srs[k] = v;
   return r;
 };
 let S = clean(null), canSave = true;
@@ -20,16 +20,18 @@ const save = () => { store(); later(); };
 
 /* ---------- повторення: номер сходинки -> через скільки днів ---------- */
 const GAP = [0, 1, 3, 7, 16, 35, 90];
+const now = () => Math.floor(Date.now() / 1000);
 const today = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const rate = (id, ok) => {
-  const b = ok ? Math.min((S.srs[id]?.[0] || 0) + 1, GAP.length - 1) : 1;
-  S.srs[id] = [b, today() + GAP[b]]; save();
+  const b = ok ? Math.min(Math.max(S.srs[id]?.[0] || 0, 0) + 1, GAP.length - 1) : 1;
+  S.srs[id] = [b, today() + GAP[b], now()]; save();
 };
-const item = id => {           // "1w3" – слово, "1v3" – дієслово, "1p3" – речення на переклад, де була помилка
-  const [, n, k, i] = id.match(/^(\d+)([wvp])(\d+)$/);
+const item = id => {           // "1ggestern" – слово, додане з тексту розділу 1; "1w3" – слово, "1v3" – дієслово, "1p3" – речення на переклад, де була помилка
+  const [, n, k, i] = id.match(/^(\d+)([wvpg])(.+)$/);
+  if (k === 'g') return L[n]?.gloss[i];
   return k === 'w' ? L[n]?.words[i] : k === 'v' ? L[n]?.verbs.list[i] : L[n]?.translate[i];
 };
-const due = () => Object.keys(S.srs).filter(id => S.srs[id][1] <= today() && item(id));
+const due = () => Object.keys(S.srs).filter(id => S.srs[id][0] > 0 && S.srs[id][1] <= today() && item(id));
 const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -43,7 +45,7 @@ const merge = (a, b) => {          // стерте або відновлене �
   const m = { v: 1, r: a.r, done: { ...a.done }, srs: { ...a.srs } };
   for (const [k, v] of Object.entries(b.done)) m.done[k] = Math.max(m.done[k] || 0, v);
   const day = x => x[1] - GAP[Math.max(0, Math.min(x[0], GAP.length - 1))];      // коли відповідав востаннє
-  for (const [k, v] of Object.entries(b.srs)) { const o = m.srs[k]; if (!o || day(v) > day(o) || (day(v) === day(o) && v[1] < o[1])) m.srs[k] = v; }
+  for (const [k, v] of Object.entries(b.srs)) { const o = m.srs[k]; if (!o || (v[2] && o[2] ? v[2] > o[2] : day(v) > day(o) || (day(v) === day(o) && v[1] < o[1]))) m.srs[k] = v; }
   return m;
 };
 const canon = o => JSON.stringify([o.r, Object.entries(o.done).sort(), Object.entries(o.srs).sort()]);
@@ -156,7 +158,7 @@ const menu = on => {
   const m = $('#menu'), b = $('#mb'); if (!m) return;
   if (on) {
     const d = due().length, n = +(location.hash.match(/lesson-(\d+)/)?.[1] || 0);
-    m.innerHTML = `<a class="ml" href="#home">Головна</a>${d ? `<a class="ml" href="#review">Повторити <em>${d}</em></a>` : ''}<a class="ml" href="#tables">Таблиця відмінювань</a><a class="ml" href="#progress">Мій прогрес</a><ol class="chapters">${chapters(n)}</ol>`;
+    m.innerHTML = `<a class="ml" href="#home">Головна</a>${d ? `<a class="ml" href="#review">Повторити <em>${d}</em></a>` : ''}<a class="ml" href="#words">Мої слова</a><a class="ml" href="#tables">Таблиця відмінювань</a><a class="ml" href="#progress">Мій прогрес</a><ol class="chapters">${chapters(n)}</ol>`;
   }
   m.hidden = !on; b.setAttribute('aria-expanded', on); b.textContent = on ? 'Закрити' : 'Меню';
 };
@@ -180,7 +182,8 @@ function home() {
       ${cur ? `<button class="main ${d ? 'second' : ''}" data-go="#lesson-${cur.n}">${fresh ? 'Почати справу' : `Продовжити розділ ${cur.n}`}</button>` : d ? '' : '<p>Усі готові розділи пройдено. Повертайся завтра повторити слова.</p>'}
     </div>
     <ol class="chapters">${chapters(cur?.n)}</ol>
-    <button class="main second" data-go="#tables" style="margin:20px 0 10px">Таблиця відмінювань</button>
+    <button class="main second" data-go="#words" style="margin:20px 0 0">Мої слова</button>
+    <button class="main second" data-go="#tables" style="margin:10px 0">Таблиця відмінювань</button>
     <button class="main second" data-go="#progress">Мій прогрес і резервна копія</button></div>`);
   $('.poster').append($('#poster').content.cloneNode(true));
 }
@@ -425,14 +428,14 @@ function translate(n) {
 const WORD = /([A-Za-zÄÖÜäöüß]+)/;
 function story(n) {
   const l = L[n];
-  paint(top(`#lesson-${n}`, 'Розділ') + `<div class="wrap story"><h2 lang="de">${esc(l.title)}</h2><p class="dim" style="font:15px/1.5 var(--ui);margin-bottom:20px">Торкнися слова, щоб побачити переклад.</p>
+  paint(top(`#lesson-${n}`, 'Розділ') + `<div class="wrap story"><h2 lang="de">${esc(l.title)}</h2><p class="dim" style="font:15px/1.5 var(--ui);margin-bottom:20px">Торкнися слова, щоб побачити переклад і за бажанням додати його в картки.</p>
     ${l.story.map((p, i) => `<section><p lang="de">${p[0].split(WORD).map((w, k) => k % 2 ? `<span class="g">${w}</span>` : esc(w)).join('')}</p>
       <div class="tools"><button data-s="${i}">Послухати</button><button data-u="${i}" aria-expanded="false">Переклад</button></div><p class="uk" id="uk${i}" hidden>${esc(p[1])}</p></section>`).join('')}
     <p class="src">${esc(l.source || 'Текст написано для цього курсу за мотивами казок.')}</p>
     <button class="main" id="quiz" style="margin-top:24px;font-family:var(--ui)">До запитань</button></div>`);
   $('.story').onclick = e => {
     const g = e.target.closest('.g'), s = e.target.closest('[data-s]'), u = e.target.closest('[data-u]');
-    if (g) { const w = g.textContent; hide(); g.classList.add('on'); show(`<b lang="de">${esc(w)}</b>${esc(l.gloss[w.toLowerCase()] || '')}`); }
+    if (g) { const w = g.textContent; hide(); g.classList.add('on'); wordTip(n, w.toLowerCase(), w); }
     else hide();
     if (s) say(l.story[s.dataset.s][0], true);
     if (u) { const p = $('#uk' + u.dataset.u); p.hidden = !p.hidden; u.setAttribute('aria-expanded', !p.hidden); u.textContent = p.hidden ? 'Переклад' : 'Сховати'; }
@@ -450,6 +453,62 @@ function story(n) {
   };
 }
 
+/* ---------- слова з тексту і «Мої слова» ---------- */
+const SENT = /[^.!?:…]+[.!?:…]+[“»]?/g;
+const lemma = g => g.match(/\((?!der |die |das )([a-zäöüß]+)/)?.[1];        // «сиджу (sitzen)» -> sitzen
+const look = (n, key) => {          // як показувати слово: велика літера лише в іменників, артикль із роду
+  let caps = false, low = false, sent = null;
+  for (const l of Object.values(L)) for (const [de, uk] of l.story) {
+    const ss = de.match(SENT) || [de], us = uk.match(SENT) || [uk];
+    ss.forEach((s, i) => { const t = s.split(WORD).filter((_, k) => k % 2); t.forEach((w, k) => {
+      if (w.toLowerCase() !== key) return;
+      if (w === key || key === 'zum') low = true; else if (k) caps = true;
+      if (l.n === n && !sent) sent = [s.trim(), ss.length === us.length ? us[i].trim() : ''];
+    }); });
+  }
+  const g = L[n].gloss[key], noun = !low && !/артикль/.test(g) && (caps || /рід|\((der|die|das) /.test(g));
+  const r = noun && g.match(/(чол|жін|сер)\. рід/)?.[1], art = r ? { чол: 'der ', жін: 'die ', сер: 'das ' }[r] : '';
+  return { de: art + (noun ? key[0].toUpperCase() + key.slice(1) : key), g, sent: sent || ['', ''] };
+};
+const inLesson = (key, g) => {      // слово вже є серед слів якогось уроку?
+  const b = lemma(g);
+  for (const l of Object.values(L)) { const i = l.words.findIndex(w => { const x = w[0].replace(/^(der|die|das|sich) /, '').toLowerCase(), pl = w[1].replace(/^die /, '').toLowerCase(); return x === key || x === b || (/^die /.test(w[1]) && pl === key); }); if (i >= 0) return l.n; }
+};
+const added = (key, g) => Object.keys(S.srs).find(id => { const m = id.match(/^(\d+)g(.+)$/); if (!m || S.srs[id][0] < 1 || !L[m[1]]?.gloss[m[2]]) return false; const b = lemma(g); return m[2] === key || (b && lemma(L[m[1]].gloss[m[2]]) === b); });
+function wordTip(n, key, w) {
+  const g = L[n].gloss[key] || '', les = inLesson(key, g), id = added(key, g);
+  const foot = /прізвище|^ім’я (?!,)/.test(g) && !/^ім’я, прізвище/.test(g) && !/тут ще/.test(g) ? '' : les && les <= n ? `<small>Є в словах уроку ${les}</small>` : id ? `<small>Уже в картках</small><button data-del="${id}">Прибрати</button>` : `<button data-add="${n}g${key}">Вчити</button>${les ? `<small>Також буде в уроці ${les}</small>` : ''}`;
+  show(`<div><b lang="de">${esc(w)}</b>${esc(g)}</div>${foot ? `<div class="tf">${foot}</div>` : ''}`); clearTimeout(tipT); tipT = setTimeout(hide, 15000);
+}
+const drop = id => { S.srs[id] = [-1, today(), now()]; save(); };
+tip.addEventListener('click', e => {
+  const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
+  if (a) { S.srs[a.dataset.add] = [1, today() + 1, now()]; save(); note('Додано в картки. Прийде на повторення завтра.'); }
+  if (d) { drop(d.dataset.del); note('Прибрано з карток.'); }
+});
+function textCard(box, id, dir, cb) {
+  const [, n, key] = id.match(/^(\d+)g(.+)$/), x = look(+n, key), short = x.g.replace(/\s*\([^)]*\)/g, '').split(';')[0];
+  const gap = x.sent[0].split(WORD).map((w, k) => k % 2 && w.toLowerCase() === key ? '_____' : w).join('');
+  box.innerHTML = `<div class="card"><div class="w" lang="${dir}">${esc(dir === 'de' ? x.de.replace(/^(der|die|das) /, '') : short)}</div><p class="ex" lang="de">${esc(dir === 'de' ? x.sent[0] : gap)}</p>
+    <div class="hint">${dir === 'de' ? 'Що це означає?' : 'Згадай німецьке слово'}</div></div><button class="main" id="flip">Показати</button>`;
+  $('#flip').onclick = () => {
+    box.innerHTML = `<div class="card"><div class="w" lang="de">${word([x.de])}</div><div class="tr">${esc(x.g)}</div><p class="ex"><span lang="de">${esc(x.sent[0])}</span>${x.sent[1] ? `<small>${esc(x.sent[1])}</small>` : ''}</p><button class="say" id="say">Послухати</button></div><div class="two"><button class="main second" id="no">Ще не знаю</button><button class="main" id="yes">Знаю</button></div>`;
+    $('#say').onclick = () => say(x.de + '. ' + x.sent[0]); $('#no').onclick = () => cb(false); $('#yes').onclick = () => cb(true); $('#yes').focus({ preventScroll: true });
+  };
+  $('#flip').focus({ preventScroll: true });
+}
+function mywords() {
+  const act = Object.keys(S.srs).filter(id => S.srs[id][0] > 0 && item(id)), t = today();
+  const when = id => { const d = S.srs[id][1] - t; return d <= 0 ? 'сьогодні' : d === 1 ? 'завтра' : `через ${d} ${plural(d, 'день', 'дні', 'днів')}`; };
+  const row = (de, uk, id, del) => `<li><span><b lang="de">${esc(de)}</b><small>${esc(uk)}</small></span><em>${when(id)}</em>${del ? `<button data-rm="${id}" aria-label="Прибрати ${esc(de)}">Прибрати</button>` : ''}</li>`;
+  const own = act.filter(id => /^\d+g/.test(id)).sort((a, b) => S.srs[a][1] - S.srs[b][1]), les = Object.values(L).map(l => [l, act.filter(id => id.startsWith(l.n + 'w')).sort((a, b) => a.slice(2) - b.slice(2))]).filter(x => x[1].length), d = due().length;
+  paint(top('#home', 'Розділи') + `<div class="wrap" style="padding-top:28px"><h2 style="font-family:var(--ui);font-size:30px">Мої слова</h2><p class="dim" style="margin-top:10px">Поруч зі словом видно, коли воно прийде на повторення.</p>
+    ${d ? `<button class="main" data-go="#review">Повторити ${d} ${plural(d, 'картку', 'картки', 'карток')}</button>` : ''}
+    <h3>Додані з текстів${own.length ? `: ${own.length}` : ''}</h3>${own.length ? `<ul class="mw">${own.map(id => { const m = id.match(/^(\d+)g(.+)$/), x = look(+m[1], m[2]); return row(x.de, x.g, id, true); }).join('')}</ul>` : '<p class="dim">Поки порожньо. Торкнися слова в розділі історії й натисни «Вчити».</p>'}
+    <h3>Слова з уроків</h3>${les.length ? les.map(([l, ids]) => `<details class="md"><summary>Урок ${l.n}<span class="pc">${ids.length} з ${l.words.length}</span></summary><ul class="mw">${ids.map(id => { const w = item(id); return row(w[0] + (w[5] ? ' ' + prep(w) : ''), w[2], id); }).join('')}</ul></details>`).join('') : '<p class="dim">З’являться після етапу «Слова: перевірка».</p>'}</div>`);
+  $$('[data-rm]').forEach(b => b.onclick = () => { const y = scrollY; drop(b.dataset.rm); mywords(); scrollTo(0, y); note('Прибрано з карток.'); });
+}
+
 /* ---------- повторення ---------- */
 function review() {
   const q = mix(due()).slice(0, 30), N = q.length; let i = 0, ok = 0;
@@ -458,17 +517,17 @@ function review() {
   const turn = () => {
     if (i === N) { const r = due().length; return end(`${ok} з ${N}`, ['Повторення завершено', 'Що знав, повернеться пізніше. Що забув, прийде завтра.'], r ? [['#review', `Ще ${r}`], ['#home', 'До розділів']] : [['#home', 'До розділів']]); }
     step(i, N); const id = q[i], x = item(id), cb = y => { if (y) ok++; rate(id, y); i++; turn(); };
-    id.includes('v') ? conj(box, x, cb) : id.includes('p') ? trans(box, x, cb) : Array.isArray(x) ? card(box, x, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : task(box, x, cb);
+    /^\d+g/.test(id) ? textCard(box, id, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : id.includes('v') ? conj(box, x, cb) : id.includes('p') ? trans(box, x, cb) : Array.isArray(x) ? card(box, x, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : task(box, x, cb);
   };
   turn();
 }
 
 /* ---------- прогрес ---------- */
 function progress() {
-  const ids = Object.keys(S.srs).filter(item), w = ids.filter(i => i.includes('w'));
+  const ids = Object.keys(S.srs).filter(i => S.srs[i][0] > 0 && item(i)), w = ids.filter(i => /^\d+[wg]/.test(i));
   const strong = w.filter(i => S.srs[i][0] >= 4).length;
   paint(top('#home', 'Розділи') + `<div class="wrap set" style="padding-top:28px"><h2 style="font-family:var(--ui);font-size:30px">Мій прогрес</h2>
-    <p style="margin-top:14px">Слів у роботі: <b>${w.length}</b>. Міцно запам’ятав: <b>${strong}</b>. Речень на повторенні: <b>${ids.filter(i => i.includes('p')).length}</b>.</p>
+    <p style="margin-top:14px">Слів у роботі: <b>${w.length}</b>. Міцно запам’ятав: <b>${strong}</b>. Речень на повторенні: <b>${ids.filter(i => /^\d+p/.test(i)).length}</b>.</p>
     ${canSave ? '' : '<p><b>Браузер не дозволяє зберігати прогрес.</b> Можливо, відкрито приватне вікно.</p>'}
     <h3>Синхронізація</h3><div id="sync"></div>
     <h3>Зберегти копію</h3><p class="dim">Запасний варіант: скопіюй код і збережи його в нотатках.</p>
@@ -536,7 +595,7 @@ document.addEventListener('click', e => {
 function route() {
   const h = location.hash.slice(1), m = h.match(/^lesson-(\d+)(?:-(words|test|verbs|grammar|translate|story))?$/);
   if (m && L[m[1]]) return ({ words, test: n => words(n, true), verbs, grammar, translate, story }[m[2]] || lesson)(+m[1]);
-  ({ review, progress, tables }[h] || home)();
+  ({ review, progress, tables, words: mywords }[h] || home)();
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 addEventListener('hashchange', route);
