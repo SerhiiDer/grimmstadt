@@ -73,24 +73,20 @@ addLesson({
     <h3>Коли ні «куди», ні «де»</h3>
     <p>Після деяких дієслів прийменник просто треба запам’ятати: <i>denken <b>an</b></i> + Akkusativ, думати про. Тому він і стоїть на картці.</p>`,
 
-  tasks: [
-    { t: "c", q: "Ich gehe in ___ Bar.", o: ["die", "der", "dem"], a: 0, e: "Іду куди? Akkusativ: in die Bar." },
-    { t: "c", q: "Ich sitze in ___ Bar.", o: ["die", "der", "den"], a: 1, e: "Сиджу де? Dativ: in der Bar." },
-    { t: "f", q: "Er stellt das Glas auf ___ Tisch.", h: "der", a: ["den"], e: "Ставить куди? Akkusativ: auf den Tisch." },
-    { t: "f", q: "Das Glas steht auf ___ Tisch.", h: "der", a: ["dem"], e: "Стоїть де? Dativ: auf dem Tisch." },
-    { t: "c", q: "Er legt das Buch auf ___ Tisch.", o: ["dem", "der", "den"], a: 2, e: "Речення з твого тесту. Кладе куди? Akkusativ: auf den Tisch." },
-    { t: "c", q: "Der Hut ___ auf dem Stuhl.", o: ["legt", "liegt", "stellt"], a: 1, e: "Auf dem – це Dativ, тобто «де?». Капелюх уже лежить: liegt." },
-    { t: "c", q: "Sie ___ die Hand auf den Tisch.", o: ["liegt", "sitzt", "legt"], a: 2, e: "Auf den – це Akkusativ, тобто «куди?». Вона кладе: legt." },
-    { t: "f", q: "An ___ Wand hängt ein Bild.", h: "die", a: ["der"], e: "Висить де? Dativ, жіночий рід: an der Wand." },
-    { t: "f", q: "Er hängt den Mantel an ___ Wand.", h: "die", a: ["die"], e: "Вішає куди? Akkusativ, жіночий рід не змінюється: an die Wand." },
-    { t: "c", q: "Der Sänger geht hinter ___ Bühne.", o: ["der", "die", "den"], a: 1, e: "Іде куди? Akkusativ: hinter die Bühne." },
-    { t: "c", q: "Frau Roth wartet ___ Auto.", o: ["im", "ins", "in den"], a: 0, e: "Чекає де? Dativ. Das Auto: in dem = im." },
-    { t: "c", q: "Wir gehen ___ Haus.", o: ["im", "in der", "ins"], a: 2, e: "Ідемо куди? Akkusativ. Das Haus: in das = ins." },
-    { t: "f", q: "Ich denke an ___ Wolf.", h: "der", a: ["den"], e: "Denken an + Akkusativ: an den Wolf." },
-    { t: "f", q: "Unter ___ Hut sehe ich zwei große Ohren.", h: "der", a: ["dem"], e: "Вуха вже під капелюхом. Де? Dativ: unter dem Hut." },
-    { t: "o", uk: "Я сідаю за стіл.", w: ["Ich", "setze", "mich", "an", "den", "Tisch"], e: "Sich setzen – куди? Akkusativ: an den Tisch." },
-    { t: "t", uk: "Я йду в ліс.", a: ["Ich gehe in den Wald"], e: "Куди? Akkusativ. Der Wald: in den Wald." },
-    { t: "t", uk: "Книга лежить на столі.", a: ["Das Buch liegt auf dem Tisch", "Ein Buch liegt auf dem Tisch", "Auf dem Tisch liegt das Buch", "Auf dem Tisch liegt ein Buch"], e: "Де? Dativ: auf dem Tisch. Лежить – liegt, а не legt." }
+  // переклад: [українською, [відповіді], слова-підказки, пояснення]. {a|b} – підходить будь-яке
+  translate: [
+    ["Я йду в ліс.", ["Ich gehe in {den|einen} Wald"], "gehen, der Wald", "Куди? Akkusativ: in den Wald."],
+    ["Він сидить у барі.", ["Er sitzt in {der|einer} Bar"], "sitzen, die Bar", "Де? Dativ: in der Bar."],
+    ["Вона кладе книгу на стіл.", ["Sie legt {das|ein} Buch auf {den|einen} Tisch"], "legen, das Buch, der Tisch", "Кладе куди? Akkusativ: auf den Tisch."],
+    ["Капелюх лежить на стільці.", ["{Der|Ein} Hut liegt auf {dem|einem} Stuhl", "Auf {dem|einem} Stuhl liegt {ein|der} Hut"], "der Hut, liegen, der Stuhl", "Лежить де? Dativ: auf dem Stuhl."],
+    ["Ти сідаєш за стіл.", ["Du setzt dich an {den|einen} Tisch"], "sich setzen, der Tisch", "Du setzt dich. Куди? Akkusativ: an den Tisch."],
+    ["Склянка стоїть на столі.", ["{Das|Ein} Glas steht auf {dem|einem} Tisch", "Auf {dem|einem} Tisch steht {ein|das} Glas"], "das Glas, stehen, der Tisch", "Стоїть де? Dativ: auf dem Tisch."],
+    ["Вона думає про бабусю.", ["Sie denkt an {die|ihre|eine} Großmutter"], "denken, die Großmutter", "Denken an + Akkusativ: an die Großmutter."],
+    ["Вовк спить під ліжком.", ["{Der|Ein} Wolf schläft unter {dem|einem} Bett"], "der Wolf, schlafen, das Bett", "Schlafen: er schläft. Де? Dativ: unter dem Bett."],
+    ["Він вішає плащ на стіну.", ["Er hängt {den|einen|seinen} Mantel an {die|eine} Wand"], "hängen, der Mantel, die Wand", "Вішає куди? Akkusativ: an die Wand."],
+    ["Співак стоїть за сценою.", ["{Der|Ein} Sänger steht hinter {der|einer} Bühne"], "der Sänger, stehen, die Bühne", "Стоїть де? Dativ: hinter der Bühne."],
+    ["Ніхто не знає цієї пісні.", ["Niemand kennt {das|dieses} Lied"], "niemand, kennen, das Lied", "Заперечення тут одне, воно вже в niemand. Знати пісню – kennen."],
+    ["Ми їдемо в місто і шукаємо вовка.", ["Wir fahren in die Stadt und suchen {den|einen} Wolf", "Wir fahren in die Stadt und wir suchen {den|einen} Wolf"], "fahren, die Stadt, suchen, der Wolf", "Куди? Akkusativ: in die Stadt. Кого? Den Wolf."]
   ],
 
   story: [

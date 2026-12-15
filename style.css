@@ -158,3 +158,9 @@ header a{white-space:nowrap}
 .set ol{padding-left:22px;margin:0 0 14px}.set li{margin-bottom:8px}.set li a{color:var(--ink);font-weight:600}
 .set #key{width:100%;min-height:50px;padding:10px 14px;background:var(--up);border:1px solid var(--line);border-radius:6px;margin-bottom:10px;font-size:16px}
 #serr,.set .bad{color:var(--bad);margin-top:10px}
+
+/* переклад */
+.task textarea{display:block;width:100%;padding:12px 14px;font:20px/1.4 var(--read);background:var(--up);border:1px solid var(--line);border-radius:6px;resize:vertical}
+#aid{margin-top:10px}#hw{margin:14px 0 0;font:17px/1.5 var(--read);color:var(--pale)}
+.res .mine{color:var(--dim);font-weight:400}.res s{color:var(--bad)}#mineok{margin-top:10px}
+.task #aid #skip{margin-top:0}

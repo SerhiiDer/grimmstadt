@@ -60,6 +60,9 @@ addLesson({
     </table>
     <p><b>Головне:</b> змінюється лише чоловічий рід. <i>Der</i> стає <i>den</i>, <i>ein</i> стає <i>einen</i>. Решта лишається як була.</p>
     <p>Так само поводяться <i>kein</i> і <i>mein</i>: <i>keinen Mantel</i>, <i>meinen Brief</i>, але <i>kein Buch</i>, <i>meine Tür</i>.</p>
+    <h3>Den чи einen?</h3>
+    <p class="de">Ich finde einen Brief. Ich lese den Brief.</p>
+    <p>Відмінок той самий. <b>Einen</b> – якийсь, про нього чуємо вперше. <b>Den</b> – той самий, уже відомий. Підстав подумки «якийсь» або «цей», і побачиш, що пасує.</p>
     <h3>Порядок слів не рятує</h3>
     <p class="de">Den Mann sucht die Frau.</p>
     <p>Це «чоловіка шукає жінка», а не навпаки. Дивись на артикль, а не на те, що стоїть першим.</p>
@@ -67,25 +70,20 @@ addLesson({
     <p class="de">Ich warte auf den Brief.</p>
     <p><i>Warten auf</i> + Akkusativ: чекати на кого? на що? Тут пощастило, українською так само. Часто прийменники не збігаються, тому на картках вони стоять поруч із дієсловом.</p>`,
 
-  // t: c – вибір, f – вписати, o – скласти речення, t – перекласти
-  tasks: [
-    { t: "c", q: "___ Regen fällt auf die Stadt.", o: ["Der", "Den", "Dem"], a: 0, e: "Дощ падає сам, він підмет. Отже, Nominativ: der." },
-    { t: "c", q: "Ich höre ___ Regen.", o: ["der", "den", "dem"], a: 1, e: "Чую кого? що? Akkusativ, чоловічий рід: der стає den." },
-    { t: "c", q: "Ich sehe ___ Hund.", o: ["der", "einem", "den"], a: 2, e: "Речення з твого тесту. Бачу кого? Akkusativ: den Hund. Einem – це Dativ, він буде в уроці 2." },
-    { t: "f", q: "Sie trägt ___ Mantel.", h: "ein", a: ["einen"], e: "Der Mantel, чоловічий рід. В Akkusativ ein стає einen." },
-    { t: "c", q: "Frau Roth öffnet ___ Tür.", o: ["der", "den", "die"], a: 2, e: "Це Akkusativ, але жіночий рід не змінюється: die Tür." },
-    { t: "f", q: "Ich habe ___ Buch.", h: "ein", a: ["ein"], e: "Das Buch, середній рід. В Akkusativ лишається ein." },
-    { t: "c", q: "Das Märchen hat ___ Ende.", o: ["keinen", "kein", "keine"], a: 1, e: "Das Ende, середній рід: kein, без закінчення." },
-    { t: "f", q: "Ich finde ___ Brief im Buch.", h: "der", a: ["den"], e: "Знаходжу що? Akkusativ: den Brief." },
-    { t: "c", q: "„Den Detektiv sucht die Frau.“ Хто кого шукає?", o: ["Детектив шукає жінку", "Жінка шукає детектива"], a: 1, e: "Den Detektiv – це Akkusativ, тобто шукають його. Діє die Frau." },
-    { t: "o", uk: "Я шукаю свою бабусю.", w: ["Ich", "suche", "meine", "Großmutter"], e: "Дієслово стоїть на другому місці. Жіночий рід: meine." },
-    { t: "f", q: "Ich trinke heute ___ Kaffee.", h: "kein", a: ["keinen"], e: "Der Kaffee, чоловічий рід. Akkusativ: keinen Kaffee." },
-    { t: "c", q: "___ Mantel ist nass.", o: ["Den", "Der", "Das"], a: 1, e: "Плащ мокрий. Він підмет: der Mantel." },
-    { t: "f", q: "Emil nimmt ___ Mantel.", h: "sein", a: ["seinen"], e: "Бере що? Sein змінюється так само, як ein: seinen Mantel." },
-    { t: "t", uk: "Жінка відчиняє двері.", a: ["Die Frau öffnet die Tür", "Die Frau macht die Tür auf"], e: "Обидва слова жіночого роду, тож die в обох випадках." },
-    { t: "t", uk: "Детектив шукає лист.", a: ["Der Detektiv sucht den Brief", "Der Detektiv sucht einen Brief", "Ein Detektiv sucht einen Brief", "Ein Detektiv sucht den Brief"], e: "Хто? Der Detektiv. Що? Den Brief або einen Brief." },
-    { t: "c", q: "Der Wolf wartet ___ das Mädchen.", o: ["für", "auf", "an"], a: 1, e: "Warten auf + Akkusativ: чекати на когось." },
-    { t: "f", q: "Ich warte auf ___ Brief.", h: "der", a: ["den"], e: "Warten auf + Akkusativ. Der Brief стає den Brief." }
+  // переклад: [українською, [відповіді], слова-підказки, пояснення]. {a|b} – підходить будь-яке
+  translate: [
+    ["Детектив шукає лист.", ["{Der|Ein} Detektiv sucht {den|einen} Brief"], "der Detektiv, suchen, der Brief", "Шукає кого? що? Akkusativ: den або einen Brief."],
+    ["Жінка відчиняє двері.", ["{Die|Eine} Frau öffnet {die|eine} Tür", "{Die|Eine} Frau macht {die|eine} Tür auf"], "die Frau, öffnen, die Tür", "Жіночий рід в Akkusativ не змінюється."],
+    ["Я бачу собаку.", ["Ich sehe {einen|den} Hund"], "sehen, der Hund", "Чоловічий рід в Akkusativ: einen або den. Це речення було в твоєму тесті."],
+    ["Ти шукаєш книгу?", ["Suchst du {das|ein} Buch"], "suchen, das Buch", "У питанні дієслово йде першим: suchst du. Середній рід не змінюється."],
+    ["Вона носить червоний плащ.", ["Sie trägt {einen|den} roten Mantel"], "tragen, rot, der Mantel", "Tragen сильне: sie trägt. Akkusativ: einen roten Mantel."],
+    ["У мене немає листа.", ["Ich habe keinen Brief", "Ich habe den Brief nicht"], "haben, kein, der Brief", "«Немає» – це haben + kein. Чоловічий рід: keinen."],
+    ["Вовк чекає на бабусю.", ["{Der|Ein} Wolf wartet auf {die|eine} Großmutter"], "der Wolf, warten, die Großmutter", "Warten auf + Akkusativ. Er wartet, із додатковим e."],
+    ["Казка не має кінця.", ["{Das|Ein} Märchen hat kein Ende"], "das Märchen, haben, das Ende", "Das Ende, середній рід: kein без закінчення."],
+    ["Раптом я знаходжу ключ.", ["Plötzlich finde ich {einen|den} Schlüssel", "Ich finde plötzlich {einen|den} Schlüssel"], "plötzlich, finden, der Schlüssel", "Дієслово завжди на другому місці: Plötzlich finde ich."],
+    ["Ми чекаємо на детектива.", ["Wir warten auf {den|einen} Detektiv"], "warten, der Detektiv", "Warten auf + Akkusativ: auf den Detektiv."],
+    ["Я беру свій плащ.", ["Ich nehme meinen Mantel"], "nehmen, mein, der Mantel", "«Свій» для ich – це mein. Akkusativ: meinen."],
+    ["Ніч довга, а місто тихе.", ["Die Nacht ist lang {und|aber} die Stadt ist still", "Die Nacht ist lang {und|aber} die Stadt still", "Die Nacht ist lang {und|aber} die Stadt ist ruhig"], "die Nacht, lang, die Stadt, still", "Після ist прикметник не має закінчення: lang, still."]
   ],
 
   // абзаци: [німецькою, українською]

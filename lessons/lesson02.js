@@ -72,24 +72,20 @@ addLesson({
       <tr><td>ich<br><mark>mir</mark></td><td>du<br><mark>dir</mark></td><td>er, es<br><mark>ihm</mark></td><td>sie<br><mark>ihr</mark></td><td>Sie<br><mark>Ihnen</mark></td></tr>
     </table>`,
 
-  tasks: [
-    { t: "c", q: "Sie fährt mit ___ Bus zur Arbeit.", o: ["den", "dem", "der"], a: 1, e: "Речення з твого тесту. Після mit завжди Dativ: der Bus стає dem Bus." },
-    { t: "c", q: "Wir fahren mit ___ Straßenbahn.", o: ["die", "dem", "der"], a: 2, e: "Die Straßenbahn, жіночий рід. Dativ: mit der Straßenbahn." },
-    { t: "f", q: "In ___ Küche brennt Licht.", h: "die", a: ["der"], e: "Де? Dativ. Жіночий рід: die стає der." },
-    { t: "c", q: "Die Großmutter ist bei ___.", o: ["er", "ihn", "ihm"], a: 2, e: "Після bei завжди Dativ: er стає ihm." },
-    { t: "f", q: "Auf ___ Tisch steht ein Kuchen.", h: "der", a: ["dem"], e: "Пиріг уже стоїть. Де? Dativ: auf dem Tisch." },
-    { t: "c", q: "Ich helfe ___ Frau.", o: ["der", "die", "den"], a: 0, e: "Helfen – кому? Dativ: der Frau." },
-    { t: "f", q: "Der Schlüssel gehört ___ Nachbarin.", h: "die", a: ["der"], e: "Gehören – кому? Dativ, жіночий рід: der Nachbarin." },
-    { t: "c", q: "Das Haus steht in ___ dunklen Straße.", o: ["eine", "einer", "einem"], a: 1, e: "Де? Dativ. Die Straße: in einer Straße." },
-    { t: "f", q: "Ich spreche mit ___ Detektiv.", h: "ein", a: ["einem"], e: "Після mit Dativ, чоловічий рід: einem." },
-    { t: "c", q: "Frau Roth gibt ___ Detektiv den Schlüssel.", o: ["der", "den", "dem"], a: 2, e: "Дає що? Den Schlüssel, Akkusativ. Кому? Dem Detektiv, Dativ." },
-    { t: "c", q: "Die Stimme kommt aus ___ Spiegel.", o: ["dem", "den", "der"], a: 0, e: "Після aus завжди Dativ: aus dem Spiegel." },
-    { t: "c", q: "Увага, перевірка: Ich sehe ___ Schatten.", o: ["dem", "den", "der"], a: 1, e: "Бачу кого? що? Це Akkusativ з уроку 1: den Schatten." },
-    { t: "o", uk: "Тінь належить моїй бабусі.", w: ["Der", "Schatten", "gehört", "meiner", "Großmutter"], e: "Gehören + Dativ: meine стає meiner." },
-    { t: "f", q: "Ich wohne in ___ kleinen Stadt.", h: "ein", a: ["einer"], e: "Теж із тесту. Die Stadt, жіночий рід. Де? Dativ: in einer kleinen Stadt." },
-    { t: "t", uk: "Я допомагаю сусідці.", a: ["Ich helfe der Nachbarin", "Ich helfe meiner Nachbarin", "Ich helfe einer Nachbarin"], e: "Helfen + Dativ: der Nachbarin." },
-    { t: "c", q: "Die Nachbarin hat Angst ___ dem Wolf.", o: ["von", "vor", "mit"], a: 1, e: "Angst haben vor + Dativ: боятися когось." },
-    { t: "f", q: "Der Schatten spricht mit ___ Nachbarin.", h: "die", a: ["der"], e: "Sprechen mit + Dativ. Жіночий рід: die стає der." }
+  // переклад: [українською, [відповіді], слова-підказки, пояснення]. {a|b} – підходить будь-яке
+  translate: [
+    ["Я допомагаю сусідці.", ["Ich helfe {der|einer|meiner} Nachbarin"], "helfen, die Nachbarin", "Helfen + Dativ. Жіночий рід: der."],
+    ["Вона їде автобусом.", ["Sie fährt mit {dem|einem} Bus"], "fahren, der Bus", "Їхати чимось – mit + Dativ. Fahren сильне: sie fährt."],
+    ["Книга належить жінці.", ["{Das|Ein} Buch gehört {der|einer} Frau"], "das Buch, gehören, die Frau", "Gehören + Dativ: der Frau."],
+    ["Ти говориш із детективом?", ["Sprichst du mit {dem|einem} Detektiv"], "sprechen, der Detektiv", "Sprechen сильне: du sprichst. Mit + Dativ: mit dem."],
+    ["Він боїться вовка.", ["Er hat Angst vor {dem|einem} Wolf", "Er fürchtet {den|einen} Wolf"], "Angst haben, der Wolf", "Angst haben vor + Dativ: vor dem Wolf."],
+    ["На кухні горить світло.", ["In der Küche brennt {Licht|das Licht|ein Licht}", "Das Licht brennt in der Küche", "Licht brennt in der Küche"], "die Küche, brennen, das Licht", "Де? Dativ: in der Küche. Дієслово на другому місці."],
+    ["Дзеркало висить на стіні.", ["{Der|Ein} Spiegel hängt an {der|einer} Wand", "An {der|einer} Wand hängt {ein|der} Spiegel"], "der Spiegel, hängen, die Wand", "На стіні – an, а не auf. Де? Dativ: an der Wand."],
+    ["Вона дає мені ключ.", ["Sie gibt mir {den|einen} Schlüssel"], "geben, der Schlüssel", "Кому? Mir, Dativ. Що? Den Schlüssel, Akkusativ."],
+    ["Я живу в маленькому місті.", ["Ich {wohne|lebe} in {einer|der} kleinen Stadt"], "wohnen, klein, die Stadt", "Речення з твого тесту. Де? Dativ, жіночий рід: in einer kleinen Stadt."],
+    ["Вовк іде слідом за мною.", ["{Der|Ein} Wolf folgt mir"], "der Wolf, folgen", "Folgen + Dativ, без прийменника: mir."],
+    ["Голос лунає з дзеркала.", ["{Die|Eine} Stimme kommt aus {dem|einem} Spiegel", "Aus {dem|einem} Spiegel kommt {eine|die} Stimme"], "die Stimme, kommen, der Spiegel", "Aus + Dativ: aus dem Spiegel."],
+    ["Він читає книгу, а я допомагаю бабусі.", ["Er liest {ein|das} Buch {und|aber} ich helfe {der|meiner|einer} Großmutter"], "lesen, das Buch, helfen, die Großmutter", "Книга – Akkusativ, бабусі – Dativ. Lesen: er liest."]
   ],
 
   story: [

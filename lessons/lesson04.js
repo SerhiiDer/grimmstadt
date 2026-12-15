@@ -63,24 +63,20 @@ addLesson({
     <p>Без артикля <b>-e</b>, після <i>die</i> або <i>meine</i> – <b>-en</b>.</p>
     <p>Повна таблиця є за кнопкою «Таблиця», розділ «Прикметники». А якщо прикметник стоїть після іменника, закінчення немає: <i>Der Mann ist alt.</i></p>`,
 
-  tasks: [
-    { t: "c", q: "Der ___ Mann lacht.", o: ["alter", "alte", "alten"], a: 1, e: "Der уже показав рід, прикметнику досить -e." },
-    { t: "c", q: "Ein ___ Mann lacht.", o: ["alter", "alte", "alten"], a: 0, e: "Ein роду не показує, тож це робить прикметник: alter, як der." },
-    { t: "c", q: "Ich sehe einen ___ Mann.", o: ["alter", "alte", "alten"], a: 2, e: "Чоловічий рід в Akkusativ: завжди -en." },
-    { t: "c", q: "Ein Mann mit einem ___ Mantel stand vor der Tür.", o: ["alten", "altem", "alter"], a: 0, e: "Речення з твого тесту, і ти тоді відповів правильно. Dativ після артикля: -en." },
-    { t: "f", q: "Das ist ein ___ Zimmer.", h: "klein", a: ["kleines"], e: "Das Zimmer. Ein мовчить, рід показує прикметник: kleines, як das." },
-    { t: "f", q: "Das ___ Zimmer ist leer.", h: "klein", a: ["kleine"], e: "Das уже показало рід, тому просто -e." },
-    { t: "f", q: "Sie trägt einen ___ Mantel.", h: "rot", a: ["roten"], e: "Чоловічий рід в Akkusativ: -en." },
-    { t: "c", q: "An einem Tisch sitzen sieben ___ Männer.", o: ["kleinen", "kleiner", "kleine"], a: 2, e: "Множина без артикля: -e." },
-    { t: "c", q: "Die sieben ___ Männer trinken Milch.", o: ["kleinen", "kleine", "kleiner"], a: 0, e: "Множина після die: -en." },
-    { t: "f", q: "Ich wohne in einer ___ Stadt.", h: "klein", a: ["kleinen"], e: "Де? Dativ після артикля: -en. Це теж із твого тесту." },
-    { t: "f", q: "Eine ___ Frau schläft.", h: "jung", a: ["junge"], e: "Жіночий рід в Nominativ: і після die, і після eine буде -e." },
-    { t: "c", q: "Er hat ___ Augen.", o: ["gelben", "gelbe", "gelber"], a: 1, e: "Множина без артикля: -e." },
-    { t: "f", q: "Wir suchen den ___ Mann.", h: "reich", a: ["reichen"], e: "Чоловічий рід в Akkusativ: -en." },
-    { t: "c", q: "Das Lächeln gefällt ___ nicht.", o: ["mich", "ich", "mir"], a: 2, e: "Gefallen + Dativ: подобатися кому? Mir." },
-    { t: "c", q: "Er verkauft die Enden ___ einen reichen Mann.", o: ["an", "mit", "von"], a: 0, e: "Verkaufen an + Akkusativ: продавати комусь." },
-    { t: "o", uk: "Переді мною стоїть високий чоловік.", w: ["Vor", "mir", "steht", "ein", "großer", "Mann"], e: "Дієслово на другому місці. Ein мовчить, тому großer." },
-    { t: "t", uk: "Я бачу старого чоловіка.", a: ["Ich sehe einen alten Mann", "Ich sehe den alten Mann"], e: "Akkusativ, чоловічий рід: einen alten Mann або den alten Mann." }
+  // переклад: [українською, [відповіді], слова-підказки, пояснення]. {a|b} – підходить будь-яке
+  translate: [
+    ["Я бачу старого чоловіка.", ["Ich sehe {einen|den} alten Mann"], "sehen, alt, der Mann", "Чоловічий рід в Akkusativ: einen alten Mann."],
+    ["У нього великі очі.", ["Er hat große Augen"], "haben, groß, die Augen", "Множина без артикля: große."],
+    ["Молода жінка спить.", ["{Die|Eine} junge Frau schläft"], "jung, die Frau, schlafen", "І після die, і після eine: junge. Schlafen: sie schläft."],
+    ["Це маленька кімната.", ["Das ist ein kleines Zimmer", "Das ist das kleine Zimmer", "Es ist ein kleines Zimmer"], "klein, das Zimmer", "Ein мовчить про рід, тому kleines."],
+    ["Старий чоловік читає книгу.", ["Der alte Mann liest {ein|das} Buch", "Ein alter Mann liest {ein|das} Buch"], "alt, der Mann, lesen, das Buch", "Der alte Mann, але ein alter Mann."],
+    ["Картина мені подобається.", ["{Das|Ein} Bild gefällt mir", "Mir gefällt das Bild"], "das Bild, gefallen", "Gefallen + Dativ: mir. Das Bild gefällt."],
+    ["Я можу прочитати це речення.", ["Ich kann {den|diesen} Satz lesen"], "können, der Satz, lesen", "Після kann друге дієслово йде в кінець: lesen."],
+    ["Ти мусиш чекати.", ["Du musst warten"], "müssen, warten", "Du musst + warten у кінці."],
+    ["Він не хоче співати.", ["Er will nicht singen", "Er möchte nicht singen"], "wollen, singen", "Er will, без закінчення -t. Nicht стоїть перед singen."],
+    ["Ми нічого не знаємо.", ["Wir wissen nichts"], "wissen, nichts", "Заперечення одне: nichts. Другого nicht не треба."],
+    ["Вовк продає кінці багатому чоловікові.", ["Der Wolf verkauft die Enden an {einen|den} reichen Mann", "Der Wolf verkauft Enden an {einen|den} reichen Mann", "Der Wolf verkauft {einem|dem} reichen Mann {die Enden|Enden}"], "der Wolf, verkaufen, die Enden, reich, der Mann", "Verkaufen an + Akkusativ: an einen reichen Mann. Dativ без an теж можна: einem reichen Mann."],
+    ["Чоловік із сірою бородою показує на стару картину.", ["{Der|Ein} Mann mit {dem|einem} grauen Bart zeigt auf das alte Bild", "{Der|Ein} Mann mit {dem|einem} grauen Bart zeigt auf ein altes Bild", "{Der|Ein} Mann mit grauem Bart zeigt auf das alte Bild", "{Der|Ein} Mann mit grauem Bart zeigt auf ein altes Bild"], "der Mann, grau, der Bart, zeigen, alt, das Bild", "Mit + Dativ: mit dem grauen Bart. Zeigen auf + Akkusativ: auf das alte Bild."]
   ],
 
   story: [
