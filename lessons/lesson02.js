@@ -117,7 +117,7 @@ addLesson({
   talk: {
     who: "Die Nachbarin",
     uk: "сусідка",
-    task: "Вона бачила щось біля порожнього дому, але боїться говорити.",
+    task: ["Sie weiß etwas über das leere Haus, aber sie hat Angst. Frag sie!", "Вона щось знає про порожній дім, але боїться. Розпитай її!"],
     role: "the frightened neighbour of the empty house. Last night she saw a shadow and heard a beautiful voice. She is afraid of Frau Roth's red coat and believes the wolf follows it. She tells what she knows only bit by bit."
   },
 

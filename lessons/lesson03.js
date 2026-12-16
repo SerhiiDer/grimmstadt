@@ -118,7 +118,7 @@ addLesson({
   talk: {
     who: "Der Barmann",
     uk: "бармен",
-    task: "Він знає співака з великими вухами. Витягни з нього, де той ховається.",
+    task: ["Er kennt den Sänger mit den großen Ohren. Wo ist der Sänger? Frag ihn!", "Він знає співака з великими вухами. Де той співак? Розпитай його!"],
     role: "the very small barman of the bar 'Zum siebten Zwerg'. He knows the singer with the big ears but answers evasively with dry humour. He says where things and people are, or where they go."
   },
 

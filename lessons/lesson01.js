@@ -115,7 +115,7 @@ addLesson({
   talk: {
     who: "Frau Roth",
     uk: "пані Рот",
-    task: "Вона прийшла до твого офісу вночі. Розпитай її про бабусю та книгу.",
+    task: ["Sie kommt in der Nacht in dein Büro. Frag sie nach der Großmutter und nach dem Buch!", "Вона приходить до твого офісу вночі. Розпитай її про бабусю і про книгу!"],
     role: "Frau Roth, a nervous client in a wet red coat. It is night, in Emil's office. Her grandmother has disappeared, and the ending of an old fairy tale has vanished from her book. She hides that she is afraid of someone."
   },
 

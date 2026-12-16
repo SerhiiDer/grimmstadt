@@ -455,7 +455,11 @@ function story(n) {
 }
 
 /* ---------- розмова з Claude: готовий текст у новому чаті ---------- */
-const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Claude підкаже українською'], ['Stopp!', 'кінець розмови і розбір помилок']];
+const HOW = [['Drück auf „Sprechen“. Ein neuer Chat mit Claude öffnet sich, und der Text ist schon da.', 'Натисни «Sprechen». Відкриється новий чат Claude, і текст уже буде там.'],
+  ['Ist das Feld leer? Dann füge den Text ein. Er ist schon kopiert.', 'Поле порожнє? Тоді встав текст. Він уже скопійований.'],
+  ['Schick den Text ab, schalte den Sprachmodus ein und sprich!', 'Надішли текст, увімкни голосовий режим і говори!']];
+const both = ([de, uk]) => `<span class="dl" lang="de">${esc(de)}</span><span class="ul">${esc(uk)}</span>`;
+const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Допоможи! Claude підкаже українською.'], ['Stopp!', 'Стоп! Кінець розмови і розбір помилок.']];
 const talkText = n => {
   const l = L[n], own = Object.keys(S.srs).filter(id => /^\d+g/.test(id) && S.srs[id][0] > 0 && item(id)).map(id => { const m = id.match(/^(\d+)g(.+)$/); return look(+m[1], m[2]).de; }).slice(-15);
   return `Let's role-play so I can practise speaking German.
@@ -476,11 +480,11 @@ Start now with your first line.`;
 function talk(n) {
   const l = L[n]; if (!l.talk) return lesson(n);
   const text = talkText(n);
-  paint(top(`#lesson-${n}`, 'Розмова') + `<div class="wrap talkp" style="padding-top:28px"><h2 lang="de">${esc(l.talk.who)}</h2><p style="margin-top:12px">${esc(l.talk.task)}</p>
-    <ol><li>Натисни кнопку. Відкриється новий чат Claude з готовим текстом.</li><li>Якщо поле порожнє, просто встав: текст уже скопійовано.</li><li>Надішли його, увімкни голосовий режим і говори.</li></ol>
-    <a class="main gob" id="gotalk" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(text)}">Поговорити</a>
-    <button class="main second" id="cp" style="margin-top:10px">Лише скопіювати текст</button>
-    <h3>Фрази, що виручать</h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span><b lang="de">${a}</b><small>${b}</small></span></li>`).join('')}</ul>
+  paint(top(`#lesson-${n}`, 'Розмова') + `<div class="wrap talkp" style="padding-top:28px"><h2 lang="de">${esc(l.talk.who)}</h2><p style="margin-top:12px">${both(l.talk.task)}</p>
+    <ol>${HOW.map(x => `<li>${both(x)}</li>`).join('')}</ol>
+    <a class="main gob" id="gotalk" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(text)}"><span lang="de">Sprechen</span><small>Поговорити</small></a>
+    <button class="main second" id="cp" style="margin-top:10px"><span lang="de">Nur den Text kopieren</span><small>Лише скопіювати текст</small></button>
+    <h3><span lang="de">Nützliche Sätze</span><small>Фрази, що виручать</small></h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span><b lang="de">${a}</b><small>${b}</small></span></li>`).join('')}</ul>
     <details class="md" style="margin-top:20px"><summary>Що отримає Claude</summary><pre id="tt"></pre></details></div>`);
   $('#tt').textContent = text;
   const copy = async () => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };

@@ -108,7 +108,7 @@ addLesson({
   talk: {
     who: "Herr Wolf",
     uk: "пан Вольф",
-    task: "Чемний, з гарним голосом і щось приховує. Злови його на брехні.",
+    task: ["Er ist höflich und hat eine schöne Stimme, aber er sagt nicht die Wahrheit. Finde die Lüge!", "Він чемний і має гарний голос, але не каже правди. Знайди брехню!"],
     role: "Herr Wolf, a tall, charming singer with a grey beard and a beautiful voice. He politely denies that he sells stolen fairy-tale endings to a rich man without a shadow, and sometimes contradicts himself."
   },
 
