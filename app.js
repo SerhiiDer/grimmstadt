@@ -20,6 +20,15 @@ try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { canS
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { canSave = false; } };
 const save = () => { store(); later(); };
 
+/* ---------- де зупинився (лише на цьому пристрої) ---------- */
+const PKEY = 'grimmstadt-pos';
+let P = {}; try { const o = JSON.parse(localStorage.getItem(PKEY) || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) P = o; } catch {}
+const pos = (k, v) => { if (v === undefined) return P[k]; if (v === null) delete P[k]; else P[k] = v; try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch {} };
+const nums = (a, max) => Array.isArray(a) && a.every(x => Number.isInteger(x) && x >= 0 && x < max);
+const place = (k, N) => { const p = pos(k); return p && nums([p.i], N) && nums([p.ok], p.i + 1) ? p : { i: 0, ok: 0 }; };       // список по черзі
+const queue = (k, ids, max) => { const p = pos(k); return p && nums(p.q, max) && p.q.length && nums(p.m, max) && nums(p.ids, max) ? p : { q: ids, m: [], ids }; };       // черга з поверненням помилок
+const fromStart = (k, go) => { const d = document.createElement('div'); d.className = 'wrap rs'; d.innerHTML = `<button>${B('Von vorn anfangen', 'Почати спочатку')}</button>`; d.firstChild.onclick = () => { pos(k, null); go(); }; app.append(d); };
+
 /* ---------- повторення: номер сходинки -> через скільки днів ---------- */
 const GAP = [0, 1, 3, 7, 16, 35, 90];
 const now = () => Math.floor(Date.now() / 1000);
@@ -209,7 +218,7 @@ function lesson(n) {
     <ul class="steps">${STEPS.map(([k, t, u]) => {
       const v = S.done[`${n}-${k}`];
       const r = v === undefined ? '' : k === 'translate' ? `${v} / ${l.translate.length}` : k === 'story' ? `${v} / ${l.quiz.length}` : k === 'words' && unseen(n).length ? B(`noch ${unseen(n).length}`, `ще ${unseen(n).length}`) : DONE;
-      return `<li><a href="#lesson-${n}-${k}" class="${k === next ? 'next' : ''}"><strong><span lang="de">${t}</span> <i>${u}</i></strong><small>${sub[k]}</small><em>${r}</em></a></li>`;
+      return `<li><a href="#lesson-${n}-${k === 'words' && pos(`${n}-test`) ? 'test' : k}" class="${k === next ? 'next' : ''}"><strong><span lang="de">${t}</span> <i>${u}</i></strong><small>${sub[k]}</small><em>${r}</em></a></li>`;
     }).join('')}</ul>
     ${l.talk ? `<a class="talk" href="#lesson-${n}-talk"><strong><span lang="de">Gespräch mit Claude</span> <i>Розмова з Claude</i></strong><small>${B(`Extra: Sprich Deutsch! Dein Gegenüber: ${esc(l.talk.who)}`, `Додатково: говори німецькою! Твій співрозмовник: ${esc(l.talk.uk)}`)}</small></a>` : ''}
     <p>${both(['Die ganze Lektion dauert etwa eine halbe Stunde. Du kannst auch jeden Tag nur einen Schritt machen.', 'Весь урок займає близько пів години. Можна робити й по одному кроку на день.'])}</p></div>`);
@@ -249,18 +258,20 @@ const end = (big, text, btns) => paint(top('#home', 'Розділи') + `<div cl
 function words(n, quick) {
   const l = L[n], box = frame(`#lesson-${n}`, 'Слова'), fresh = unseen(n);
   const ids = fresh.length ? fresh : l.words.map((_, k) => k), N = ids.length, W = i => l.words[ids[i]];
-  let i = 0;
+  let i = Math.max(0, ids.indexOf(pos(`${n}-meet`)));
   const meet = () => {
-    if (i === N) return test();
-    step(i, N);
+    if (i === N) { pos(`${n}-meet`, null); return test(); }
+    pos(`${n}-meet`, ids[i]); step(i, N);
     box.innerHTML = `<div class="card">${back(W(i))}</div><div class="two"><button class="main second" id="prev" ${i ? '' : 'disabled'}>${B('Zurück', 'Назад')}</button><button class="main" id="nx">${i < N - 1 ? B('Weiter', 'Далі') : B('Teste dich', 'Перевір себе')}</button></div>`;
     $('#say').onclick = () => say(voice(W(i)));
     $('#prev').onclick = () => { i--; meet(); }; $('#nx').onclick = () => { i++; meet(); };
   };
   const test = () => {
-    let q = mix(ids), ok = 0; const missed = new Set();
+    const key = `${n}-test`, p = queue(key, mix(ids), l.words.length), q = [...p.q], missed = new Set(p.m), N = p.ids.length; let ok = N - new Set(q).size;
+    if (ok || missed.size) fromStart(key, () => words(n, true));
     const turn = () => {
-      if (!q.length) { finish(n, 'words'); return end('', [B('Wörter gelernt!', 'Слова вивчено!'), B(`${N - missed.size} von ${N} waren sofort richtig. Morgen wiederholst du sie.`, `${N - missed.size} з ${N} ти вписав одразу правильно. Завтра повториш їх.`)], [[`#lesson-${n}-verbs`, B('Zu den Verben', 'До дієслів')], [`#lesson-${n}`, B('Zur Lektion', 'До уроку')]]); }
+      if (q.length) pos(key, { q: [...q], m: [...missed], ids: p.ids }); else pos(key, null);
+      if (!q.length) { pos(`${n}-meet`, null); finish(n, 'words'); return end('', [B('Wörter gelernt!', 'Слова вивчено!'), B(`${N - missed.size} von ${N} waren sofort richtig. Morgen wiederholst du sie.`, `${N - missed.size} з ${N} ти вписав одразу правильно. Завтра повториш їх.`)], [[`#lesson-${n}-verbs`, B('Zu den Verben', 'До дієслів')], [`#lesson-${n}`, B('Zur Lektion', 'До уроку')]]); }
       step(ok, N); const k = q.shift();
       task(box, gapTask(l.words[k]), y => {
         if (y) { ok++; const id = `${n}w${k}`; if (!S.srs[id]) rate(id, true); else if (missed.has(k)) rate(id, false); }
@@ -307,8 +318,10 @@ function verbs(n) {
   const v = L[n].verbs, N = v.list.length;
   paint(top(`#lesson-${n}`, 'Дієслова') + `<div class="wrap gram"><h2 class="uih">${B(esc(v.titleDe), esc(v.title))}</h2><div style="margin-top:16px">${v.text}</div>${conjTable(v.list)}<button class="main" id="ok" style="margin-top:16px">${B('Üben', 'Потренуватися')}</button></div>`);
   $('#ok').onclick = () => {
-    const box = frame(`#lesson-${n}`, 'Дієслова'), q = v.list.map((_, k) => k), missed = new Set(); let ok = 0;
+    const box = frame(`#lesson-${n}`, 'Дієслова'), key = `${n}-verbs`, p = queue(key, v.list.map((_, k) => k), N), q = [...p.q], missed = new Set(p.m); let ok = N - new Set(q).size;
+    if (ok || missed.size) fromStart(key, () => { verbs(n); $('#ok').click(); });
     const turn = () => {
+      if (q.length) pos(key, { q: [...q], m: [...missed], ids: p.ids }); else pos(key, null);
       if (!q.length) { finish(n, 'verbs'); return end('', [B('Verben geschafft!', 'Дієслова пройдено!'), B(`${N - missed.size} von ${N} waren sofort richtig. Morgen wiederholst du sie.`, `${N - missed.size} з ${N} одразу без помилок. Завтра повториш їх.`)], [[`#lesson-${n}-grammar`, B('Zur Grammatik', 'До граматики')], [`#lesson-${n}`, B('Zur Lektion', 'До уроку')]]); }
       step(ok, N); const k = q.shift();
       conj(box, v.list[k], y => {
@@ -394,7 +407,7 @@ const align = (a, b) => {            // найдовша спільна посл
   while (i < n && j < m) if (flat(a[i]) === flat(b[j])) { A.add(i++); B.add(j++); } else if (d[i + 1][j] >= d[i][j + 1]) i++; else j++;
   return { A, B, cost: n + m - 2 * d[0][0] };
 };
-function trans(box, t, cb) {
+function trans(box, t, cb, draft) {
   const all = t[1].flatMap(expand), mark = /\?$/.test(t[0]) ? '?' : '.';
   box.innerHTML = `<div class="task"><div class="dim">${B('Übersetze ins Deutsche', 'Переклади німецькою')}</div><div class="q" lang="uk">${esc(t[0])}</div>
     <textarea id="in" rows="2" lang="de" aria-label="Переклад" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
@@ -402,7 +415,9 @@ function trans(box, t, cb) {
     <button class="main" id="chk">${B('Prüfen', 'Перевірити')}</button><div class="two" id="aid"><button class="main second" id="hint">${B('Tipp', 'Підказка')}</button><button class="main second" id="skip">${B('Weiß ich nicht', 'Не знаю')}</button></div><p id="hw" lang="de" hidden>${esc(t[2])}</p><div id="res" aria-live="polite"></div></div>`;
   const inp = $('#in');
   $$('[data-k]', box).forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { inp.setRangeText(b.dataset.k, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus(); }; });
+  if (draft) { inp.value = draft.v; inp.addEventListener('input', () => draft.keep(inp.value)); $$('[data-k]', box).forEach(b => b.addEventListener('click', () => draft.keep(inp.value))); }
   const done = given => {
+    draft?.keep('');
     const mine = toks(given), best = all.map(v => { const w = toks(v); return { v, w, ...align(mine, w) }; }).reduce((a, b) => b.cost < a.cost ? b : a), ok = mine.length > 0 && best.cost === 0;
     const tips = [];
     if (ok && mine.some((w, i) => w.toLowerCase() !== best.w[i].toLowerCase())) tips.push('Зверни увагу на літери ä, ö, ü, ß.');
@@ -424,14 +439,16 @@ function trans(box, t, cb) {
   inp.focus({ preventScroll: true });
 }
 function translate(n) {
-  const l = L[n], box = frame(`#lesson-${n}`, 'Переклад'), N = l.translate.length; let i = 0, ok = 0;
+  const l = L[n], box = frame(`#lesson-${n}`, 'Переклад'), N = l.translate.length, key = `${n}-translate`, p = place(key, N); let { i, ok } = p, d = typeof p.d === 'string' ? p.d : '';
+  if (i) fromStart(key, () => translate(n));
   const turn = () => {
     if (i === N) {
+      pos(key, null);
       finish(n, 'translate', ok); const bad = N - ok;
       return end(`${ok} / ${N}`, [ok >= N * .85 ? B('Saubere Arbeit!', 'Чиста робота!') : ok >= N * .6 ? B('Der Fall kommt voran', 'Справа рухається') : B('Lies die Grammatik noch einmal', 'Перечитай граматику ще раз'), bad ? B(`Morgen wiederholst du ${bad} ${bad === 1 ? 'Satz' : 'Sätze'} mit Fehlern.`, `Завтра повториш ${bad} ${plural(bad, 'речення', 'речення', 'речень')} з помилками.`) : B('Kein Fehler!', 'Жодної помилки!')],
         ok >= N * .6 ? [[`#lesson-${n}-story`, B('Die Geschichte lesen', 'Читати розділ')], [`#lesson-${n}-translate`, B('Noch einmal', 'Ще раз')]] : [[`#lesson-${n}-grammar`, B('Zur Grammatik', 'До граматики')], [`#lesson-${n}-story`, B('Die Geschichte lesen', 'Читати розділ')]]);
     }
-    step(i, N); trans(box, l.translate[i], y => { if (y) ok++; else rate(`${n}p${i}`, false); i++; turn(); });
+    step(i, N); trans(box, l.translate[i], y => { if (y) ok++; else rate(`${n}p${i}`, false); i++; d = ''; pos(key, { i, ok }); turn(); }, { v: d, keep: x => pos(key, { i, ok, d: x }) });
   };
   turn();
 }
@@ -452,14 +469,16 @@ function story(n) {
     if (s) say(l.story[s.dataset.s][0], true);
     if (u) { const p = $('#uk' + u.dataset.u); p.hidden = !p.hidden; u.setAttribute('aria-expanded', !p.hidden); u.innerHTML = p.hidden ? B('Übersetzung', 'Переклад') : B('Ausblenden', 'Сховати'); }
   };
+  if (pos(`${n}-story`) > 0) scrollTo(0, pos(`${n}-story`));
   $('#quiz').onclick = () => {
-    const box = frame(`#lesson-${n}`, 'Запитання'), N = l.quiz.length; let i = 0, ok = 0;
+    const box = frame(`#lesson-${n}`, 'Запитання'), N = l.quiz.length, key = `${n}-quiz`; let { i, ok } = place(key, N);
     const turn = () => {
       if (i === N) {
+        pos(key, null); pos(`${n}-story`, null);
         finish(n, 'story', ok); const nx = PLAN.find(p => p.n === n + 1);
         return end(`${ok} / ${N}`, [B(`Kapitel ${n} gelesen!`, `Розділ ${n} прочитано!`), nx ? B(`Es geht weiter: „${esc(nx.title)}“.${L[n + 1] ? '' : ' Dieses Kapitel kommt bald.'}`, `Далі: «${esc(nx.uk)}».${L[n + 1] ? '' : ' Цей розділ незабаром.'}`) : B('Das ist das Ende der Geschichte.', 'Це кінець історії.')], [...(L[n + 1] ? [[`#lesson-${n + 1}`, B(`Kapitel ${n + 1}`, `Розділ ${n + 1}`)]] : []), ...(l.talk ? [[`#lesson-${n}-talk`, B('Mit Claude sprechen', 'Поговорити з Claude')]] : []), ['#home', B('Zu den Kapiteln', 'До розділів')]]);
       }
-      step(i, N); task(box, l.quiz[i], y => { if (y) ok++; i++; turn(); });
+      step(i, N); task(box, l.quiz[i], y => { if (y) ok++; i++; pos(key, { i, ok }); turn(); });
     };
     turn();
   };
@@ -587,10 +606,10 @@ function progress() {
   $('#out').value = JSON.stringify(S);
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#out').value); note2('Kopiert', 'Скопійовано'); } catch { $('#out').select(); note('Код виділено, скопіюй його вручну.'); } };
   $('#load').onclick = () => {
-    try { const o = JSON.parse($('#inp').value); if (o?.v !== 1) throw 0; S = clean(o); S.r = Date.now(); save(); progress(); note2('Fortschritt geladen', 'Прогрес відновлено'); }
+    try { const o = JSON.parse($('#inp').value); if (o?.v !== 1) throw 0; S = clean(o); S.r = Date.now(); for (const k in P) pos(k, null); save(); progress(); note2('Fortschritt geladen', 'Прогрес відновлено'); }
     catch { note('Код не підходить. Перевір, чи скопійовано його повністю.'); }
   };
-  let sure = false; $('#wipe').onclick = e => { if (!sure) { sure = true; $('#wipe').innerHTML = B('Wirklich löschen? Drück noch einmal', 'Точно стерти? Натисни ще раз'); return; } S = clean(null); S.r = Date.now(); save(); progress(); note2('Fortschritt gelöscht', 'Прогрес стерто'); };
+  let sure = false; $('#wipe').onclick = e => { if (!sure) { sure = true; $('#wipe').innerHTML = B('Wirklich löschen? Drück noch einmal', 'Точно стерти? Натисни ще раз'); return; } S = clean(null); S.r = Date.now(); for (const k in P) pos(k, null); save(); progress(); note2('Fortschritt gelöscht', 'Прогрес стерто'); };
 }
 
 /* ---------- таблиця відмінювань ---------- */
@@ -647,6 +666,7 @@ function route() {
   ({ review, progress, tables, words: mywords }[h] || home)();
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+let scT; addEventListener('scroll', () => { clearTimeout(scT); scT = setTimeout(() => { const m = location.hash.match(/^#lesson-(\d+)-story$/); if (m && $('.story')) pos(`${m[1]}-story`, Math.round(scrollY)); }, 200); }, { passive: true });
 addEventListener('hashchange', route);
 route();
 sync();

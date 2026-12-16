@@ -205,3 +205,5 @@ body:not(.uk) :is(.bu,.ul):not(.show),body:not(.uk) :is(.steps,.talk) strong i{d
 .ua{background:var(--up);padding:8px 9px;font-size:14px;font-weight:600}.uk .ua{background:var(--pale);color:#12292d}
 #app>.ua{position:absolute;z-index:2;top:calc(10px + env(safe-area-inset-top,0px));right:12px;padding:8px 14px}
 header a{flex:0 1 auto;overflow:hidden}header .hl{overflow:hidden;text-overflow:ellipsis}header .hl .bd{overflow:hidden;text-overflow:ellipsis}header button{flex:none}
+.rs{text-align:center;padding-top:0}.rs button{color:var(--dim);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#box:has(+.rs){padding-bottom:16px}
