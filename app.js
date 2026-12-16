@@ -12,7 +12,7 @@ const KEY = 'grimmstadt-v1';
 const clean = o => {           // приймаємо лише відомі поля потрібного типу
   const r = { v: 1, r: Number.isFinite(o?.r) ? o.r : 0, done: {}, srs: {} };   // r – коли востаннє стерто чи відновлено
   for (const [k, v] of Object.entries(o?.done || {})) if (/^\d+-(words|verbs|grammar|translate|story)$/.test(k) && Number.isFinite(v)) r.done[k] = v;
-  for (const [k, v] of Object.entries(o?.srs || {})) if (/^\d+([wvp]\d+|g[a-zäöüß]+)$/.test(k) && Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(Number.isFinite)) r.srs[k] = v;
+  for (const [k, v] of Object.entries(o?.srs || {})) if (/^\d+([wvpf]\d+|g[a-zäöüß]+)$/.test(k) && Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(Number.isFinite)) r.srs[k] = v;
   return r;
 };
 let S = clean(null), canSave = true;
@@ -38,11 +38,11 @@ const rate = (id, ok) => {
   S.srs[id] = [b, today() + GAP[b], now()]; save();
 };
 const item = id => {           // "1ggestern" – слово, додане з тексту розділу 1; "1w3" – слово, "1v3" – дієслово, "1p3" – речення на переклад, де була помилка
-  const [, n, k, i] = id.match(/^(\d+)([wvpg])(.+)$/);
+  const [, n, k, i] = id.match(/^(\d+)([wvpgf])(.+)$/);      // "1f3" – слово уроку, додане в обрані
   if (k === 'g') return L[n]?.gloss[i];
-  return k === 'w' ? L[n]?.words[i] : k === 'v' ? L[n]?.verbs.list[i] : L[n]?.translate[i];
+  return k === 'w' || k === 'f' ? L[n]?.words[i] : k === 'v' ? L[n]?.verbs.list[i] : L[n]?.translate[i];
 };
-const due = () => Object.keys(S.srs).filter(id => S.srs[id][0] > 0 && S.srs[id][1] <= today() && item(id));
+const due = () => Object.keys(S.srs).filter(id => !/^\d+f/.test(id) && S.srs[id][0] > 0 && S.srs[id][1] <= today() && item(id));
 const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -179,7 +179,7 @@ const menu = on => {
 };
 document.addEventListener('click', e => {
   if (e.target.closest('#mb')) return menu($('#menu').hidden);
-  const a = e.target.closest('#menu a');
+  const a = e.target.closest('#menu a, header a');
   if (a) { if (a.getAttribute('href') === location.hash) { e.preventDefault(); route(); } return; }
   if ($('#menu') && !$('#menu').hidden && !e.target.closest('#menu')) menu(false);
 });
@@ -457,7 +457,7 @@ function translate(n) {
 const WORD = /([A-Za-zÄÖÜäöüß]+)/;
 function story(n) {
   const l = L[n];
-  paint(top(`#lesson-${n}`, 'Розділ') + `<div class="wrap story"><h2 lang="de">${esc(l.title)}</h2><div class="lead">${both(['Tippe auf ein Wort. Dann siehst du die Übersetzung und kannst das Wort lernen.', 'Торкнися слова. Тоді побачиш переклад і зможеш додати слово в картки.'])}</div>
+  paint(top(`#lesson-${n}`, 'Розділ') + `<div class="wrap story"><h2 lang="de">${esc(l.title)}</h2><div class="lead">${both(['Tippe auf ein Wort. Dann siehst du die Übersetzung und kannst dir das Wort merken.', 'Торкнися слова. Тоді побачиш переклад і зможеш додати слово до своїх.'])}</div>
     ${l.story.map((p, i) => `<section><p lang="de">${p[0].split(WORD).map((w, k) => k % 2 ? `<span class="g">${w}</span>` : esc(w)).join('')}</p>
       <div class="tools"><button data-s="${i}">${B('Anhören', 'Послухати')}</button><button data-u="${i}" aria-expanded="false">${B('Übersetzung', 'Переклад')}</button></div><p class="uk" id="uk${i}" hidden>${esc(p[1])}</p></section>`).join('')}
     <p class="src">${l.source ? esc(l.source) : B('Dieser Text ist neu geschrieben, nach Motiven aus alten Märchen.', 'Цей текст написано для курсу за мотивами старих казок.')}</p>
@@ -490,7 +490,7 @@ const HOW = [['Drück auf „Sprechen“. Ein neuer Chat mit Claude öffnet sich
   ['Schick den Text ab, schalte den Sprachmodus ein und sprich!', 'Надішли текст, увімкни голосовий режим і говори!']];
 const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Допоможи! Claude підкаже українською.'], ['Stopp!', 'Стоп! Кінець розмови і розбір помилок.']];
 const talkText = n => {
-  const l = L[n], own = Object.keys(S.srs).filter(id => /^\d+g/.test(id) && S.srs[id][0] > 0 && item(id)).map(id => { const m = id.match(/^(\d+)g(.+)$/); return look(+m[1], m[2]).de; }).slice(-15);
+  const l = L[n], own = mine().map(id => show1(id)[0]).slice(-15);
   return `Let's role-play so I can practise speaking German.
 
 I am the detective Emil Falk in the noir fairy-tale city of Grimmstadt. You are ${l.talk.role}
@@ -540,18 +540,19 @@ const look = (n, key) => {          // як показувати слово: в�
 };
 const inLesson = (key, g) => {      // слово вже є серед слів якогось уроку?
   const b = lemma(g);
-  for (const l of Object.values(L)) { const i = l.words.findIndex(w => { const x = w[0].replace(/^(der|die|das|sich) /, '').toLowerCase(), pl = w[1].replace(/^die /, '').toLowerCase(); return x === key || x === b || (/^die /.test(w[1]) && pl === key); }); if (i >= 0) return l.n; }
+  for (const l of Object.values(L)) { const i = l.words.findIndex(w => { const x = w[0].replace(/^(der|die|das|sich) /, '').toLowerCase(), pl = w[1].replace(/^die /, '').toLowerCase(); return x === key || x === b || (/^die /.test(w[1]) && pl === key); }); if (i >= 0) return [l.n, i]; }
 };
 const added = (key, g) => Object.keys(S.srs).find(id => { const m = id.match(/^(\d+)g(.+)$/); if (!m || S.srs[id][0] < 1 || !L[m[1]]?.gloss[m[2]]) return false; const b = lemma(g); return m[2] === key || (b && lemma(L[m[1]].gloss[m[2]]) === b); });
 function wordTip(n, key, w) {
-  const g = L[n].gloss[key] || '', les = inLesson(key, g), id = added(key, g);
-  const foot = /прізвище|^ім’я (?!,)/.test(g) && !/^ім’я, прізвище/.test(g) && !/тут ще/.test(g) ? '' : les && les <= n ? `<small>${B(`Wort aus Lektion ${les}`, `Слово з уроку ${les}`)}</small>` : id ? `<small>${B('Schon in deinen Karten', 'Уже в картках')}</small><button data-del="${id}">${B('Entfernen', 'Прибрати')}</button>` : `<button data-add="${n}g${key}">${B('Lernen', 'Вчити')}</button>${les ? `<small>${B(`Kommt auch in Lektion ${les}`, `Буде і в уроці ${les}`)}</small>` : ''}`;
+  const g = L[n].gloss[key] || '', [les, wi] = inLesson(key, g) || [], id = added(key, g), f = `${les}f${wi}`;
+  const plus = x => `<button data-add="${x}">${B('Merken', 'У мої слова')}</button>`, minus = x => `<small>${B('In deiner Liste', 'У твоєму списку')}</small><button data-del="${x}">${B('Entfernen', 'Прибрати')}</button>`;
+  const foot = /прізвище|^ім’я (?!,)/.test(g) && !/^ім’я, прізвище/.test(g) && !/тут ще/.test(g) ? '' : id ? minus(id) : S.srs[f]?.[0] > 0 ? minus(f) : les && les <= n ? `${plus(f)}<small>${B(`Wort aus Lektion ${les}`, `Слово з уроку ${les}`)}</small>` : `${plus(`${n}g${key}`)}${les ? `<small>${B(`Kommt auch in Lektion ${les}`, `Буде і в уроці ${les}`)}</small>` : ''}`;
   show(`<div><b lang="de">${esc(w)}</b>${esc(g)}</div>${foot ? `<div class="tf">${foot}</div>` : ''}`); clearTimeout(tipT); tipT = setTimeout(hide, 15000);
 }
 const drop = id => { S.srs[id] = [-1, today(), now()]; save(); };
 tip.addEventListener('click', e => {
   const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
-  if (a) { S.srs[a.dataset.add] = [1, today() + 1, now()]; save(); note2('Das Wort ist jetzt in deinen Karten. Morgen wiederholst du es.', 'Слово вже в картках. Завтра повториш його.'); }
+  if (a) { S.srs[a.dataset.add] = [1, today() + 1, now()]; save(); note2('Gemerkt! Du findest das Wort in „Meine Wörter“.', 'Додано! Слово є в «Мої слова».'); }
   if (d) { drop(d.dataset.del); note2('Entfernt', 'Прибрано з карток'); }
 });
 function textCard(box, id, dir, cb) {
@@ -565,15 +566,29 @@ function textCard(box, id, dir, cb) {
   };
   $('#flip').focus({ preventScroll: true });
 }
+const mine = () => Object.keys(S.srs).filter(id => /^\d+[gf]/.test(id) && S.srs[id][0] > 0 && item(id)).sort((a, b) => (S.srs[b][2] || 0) - (S.srs[a][2] || 0));
+const show1 = id => { const m = id.match(/^(\d+)([gf])(.+)$/); if (m[2] === 'g') { const x = look(+m[1], m[3]); return [x.de, x.g]; } const w = item(id); return [w[0] + (prep(w) ? ' ' + prep(w) : ''), w[2]]; };
+function practice() {               // потренувати обрані слова; на розклад повторень не впливає
+  const q = mix(mine()), N = q.length; if (!N) return mywords();
+  const box = frame('#words', 'Повторення'), missed = new Set(); let ok = 0;
+  const turn = () => {
+    if (!q.length) return end(`${N - missed.size} / ${N}`, [B('Geschafft!', 'Готово!'), B('So viele Wörter wusstest du sofort.', 'Стільки слів ти згадав одразу.')], [['#words', B('Meine Wörter', 'Мої слова')], ['#home', B('Zu den Kapiteln', 'До розділів')]]);
+    step(ok, N); const id = q.shift(), dir = Math.random() < .5 ? 'de' : 'uk', cb = y => { if (y) ok++; else { missed.add(id); q.splice(Math.min(3, q.length), 0, id); } turn(); };
+    /^\d+g/.test(id) ? textCard(box, id, dir, cb) : card(box, item(id), dir, cb);
+  };
+  turn();
+}
 function mywords() {
   const act = Object.keys(S.srs).filter(id => S.srs[id][0] > 0 && item(id)), t = today();
-  const when = id => { const d = S.srs[id][1] - t; return d <= 0 ? B('heute', 'сьогодні') : d === 1 ? B('morgen', 'завтра') : B(`in ${d} Tagen`, `через ${d} ${plural(d, 'день', 'дні', 'днів')}`); };
-  const row = (de, uk, id, del) => `<li><span><b lang="de">${esc(de)}</b><small>${esc(uk)}</small></span><em>${when(id)}</em>${del ? `<button data-rm="${id}" aria-label="Прибрати ${esc(de)}">${B('Entfernen', 'Прибрати')}</button>` : ''}</li>`;
-  const own = act.filter(id => /^\d+g/.test(id)).sort((a, b) => S.srs[a][1] - S.srs[b][1]), les = Object.values(L).map(l => [l, act.filter(id => id.startsWith(l.n + 'w')).sort((a, b) => a.slice(2) - b.slice(2))]).filter(x => x[1].length), d = due().length;
+  const when = x => { const id = x.replace(/^(\d+)f/, '$1w'); if (!(S.srs[id]?.[0] > 0)) return ''; const d = S.srs[id][1] - t; return d <= 0 ? B('heute', 'сьогодні') : d === 1 ? B('morgen', 'завтра') : B(`in ${d} Tagen`, `через ${d} ${plural(d, 'день', 'дні', 'днів')}`); };
+  const row = (de, uk, id, del, add) => `<li><span><b lang="de">${esc(de)}</b><small>${esc(uk)}</small></span><em>${when(id)}</em>${del ? `<button data-rm="${id}" aria-label="Прибрати ${esc(de)}">${B('Entfernen', 'Прибрати')}</button>` : add ? `<button data-pl="${add}" aria-label="Додати ${esc(de)} до моїх слів">${B('Merken', 'У мої')}</button>` : ''}</li>`;
+  const own = mine(), les = Object.values(L).map(l => [l, act.filter(id => id.startsWith(l.n + 'w')).sort((a, b) => a.slice(2) - b.slice(2))]).filter(x => x[1].length), d = due().length;
   paint(top('#home', 'Розділи') + `<div class="wrap" style="padding-top:28px"><h2 class="uih">${B('Meine Wörter', 'Мої слова')}</h2><div class="lead">${both(['Rechts siehst du, wann du das Wort wiederholst.', 'Праворуч видно, коли ти повторюватимеш слово.'])}</div>
     ${d ? `<button class="main" data-go="#review">${B(`${d} ${d === 1 ? 'Karte' : 'Karten'} wiederholen`, `Повторити ${d} ${plural(d, 'картку', 'картки', 'карток')}`)}</button>` : ''}
-    <h3>${B(`Aus den Geschichten${own.length ? `: ${own.length}` : ''}`, 'Додані з текстів')}</h3>${own.length ? `<ul class="mw">${own.map(id => { const m = id.match(/^(\d+)g(.+)$/), x = look(+m[1], m[2]); return row(x.de, x.g, id, true); }).join('')}</ul>` : `<p>${both(['Noch leer. Tippe in einer Geschichte auf ein Wort und dann auf „Lernen“.', 'Поки порожньо. Торкнися слова в історії, а потім «Lernen».'])}</p>`}
-    <h3>${B('Aus den Lektionen', 'Слова з уроків')}</h3>${les.length ? les.map(([l, ids]) => `<details class="md"><summary><span>${B(`Lektion ${l.n}`, `Урок ${l.n}`)}</span><span class="pc">${ids.length} / ${l.words.length}</span></summary><ul class="mw">${ids.map(id => { const w = item(id); return row(w[0] + (w[5] ? ' ' + prep(w) : ''), w[2], id); }).join('')}</ul></details>`).join('') : `<p>${both(['Sie kommen nach dem Schritt „Wörter: testen“.', 'З’являться після кроку «Слова: перевірка».'])}</p>`}</div>`);
+    <h3>${B(`Meine Auswahl${own.length ? `: ${own.length}` : ''}`, 'Обрані слова')}</h3>${own.length ? `<button class="main second" id="prac">${B('Diese Wörter üben', 'Потренувати ці слова')}</button><ul class="mw">${own.map(id => row(...show1(id), id, true)).join('')}</ul>` : `<p>${both(['Noch leer. Tippe in einer Geschichte auf ein Wort und dann auf „Merken“.', 'Поки порожньо. Торкнися слова в історії, а потім «Merken».'])}</p>`}
+    <h3>${B('Aus den Lektionen', 'Слова з уроків')}</h3>${les.length ? les.map(([l, ids]) => `<details class="md"><summary><span>${B(`Lektion ${l.n}`, `Урок ${l.n}`)}</span><span class="pc">${ids.length} / ${l.words.length}</span></summary><ul class="mw">${ids.map(id => { const w = item(id); const f = id.replace('w', 'f'); return row(w[0] + (prep(w) ? ' ' + prep(w) : ''), w[2], id, false, S.srs[f]?.[0] > 0 ? '' : f); }).join('')}</ul></details>`).join('') : `<p>${both(['Sie kommen nach dem Schritt „Wörter: testen“.', 'З’являться після кроку «Слова: перевірка».'])}</p>`}</div>`);
+  if ($('#prac')) $('#prac').onclick = practice;
+  $$('[data-pl]').forEach(b => b.onclick = () => { S.srs[b.dataset.pl] = [1, today(), now()]; save(); const y = scrollY, o = $$('.md').map(d => d.open); mywords(); $$('.md').forEach((d, i) => d.open = o[i]); scrollTo(0, y); note2('Gemerkt!', 'Додано до твоїх слів'); });
   $$('[data-rm]').forEach(b => b.onclick = () => { const y = scrollY; drop(b.dataset.rm); mywords(); scrollTo(0, y); note2('Entfernt', 'Прибрано з карток'); });
 }
 
