@@ -3,6 +3,7 @@ addLesson({
   n: 2,
   title: "Das leere Haus",
   uk: "Порожній дім",
+  topicDe: "Dativ",
   topic: "Dativ",
 
   words: [
@@ -32,6 +33,7 @@ addLesson({
 
   // відмінювання: [дієслово, переклад, "ich, du, er, wir, ihr, sie", які форми виділити (0–5)]
   verbs: {
+    titleDe: "Starke Verben: e wird i oder ie",
     title: "Сильні дієслова: e стає i або ie",
     text: `
       <p>Це ті самі «особливі». Називаються <b>сильні дієслова</b>, <i>starke Verben</i>. У багатьох із них змінюється голосна в корені, але <b>лише у двох формах</b>: <i>du</i> та <i>er / sie / es</i>.</p>

@@ -49,7 +49,7 @@ p{margin:0 0 12px}
 .chapters ul a{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;margin-bottom:4px;background:var(--up);border-radius:6px;color:inherit;text-decoration:none}
 .chapters ul a:hover{background:#21474d}.chapters ul a[aria-current]{box-shadow:inset 0 0 0 2px var(--red)}
 .chapters em,.ml em{margin-left:auto;font-style:normal;font-size:14px;color:var(--ok);white-space:nowrap}
-#menu{position:fixed;z-index:3;top:57px;right:0;width:min(440px,100%);max-height:calc(100% - 57px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:solid var(--line);border-width:0 0 1px 1px;box-shadow:0 20px 40px #0009;padding:8px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+#menu{position:fixed;z-index:3;top:61px;right:0;width:min(440px,100%);max-height:calc(100% - 61px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:solid var(--line);border-width:0 0 1px 1px;box-shadow:0 20px 40px #0009;padding:8px 16px calc(24px + env(safe-area-inset-bottom,0px))}
 #menu .chapters{margin-top:8px}#mb,#tb{background:var(--up);padding:8px 11px}#mb{margin-right:4px}
 .ml{display:flex;align-items:center;min-height:46px;color:inherit;text-decoration:none;font-weight:500}.ml:hover{text-decoration:underline}
 .pc{font-size:14px;color:var(--dim);white-space:nowrap}
@@ -182,3 +182,19 @@ header a{white-space:nowrap}
 
 .dl{display:block;font:600 18px/1.45 var(--read)}.ul{display:block;font-size:15px;color:var(--dim);margin-top:2px}
 .talkp ol li{margin-bottom:14px}.talkp .main{flex-direction:column;line-height:1.3;padding:9px 14px}.talkp .main small,.talkp h3 small{display:block;font-size:14px;font-weight:400}.talkp .main small{opacity:.85}.talkp h3 small{color:var(--dim)}
+
+/* двомовні написи */
+.bd,.bu{display:block}.bu{font-size:13.5px;font-weight:400;line-height:1.3;opacity:.78}
+button .bd{line-height:1.25}.main{padding-block:8px}
+.uih{font-family:var(--ui);font-size:28px;line-height:1.15}.uih .bu{font-size:17px;margin-top:6px}
+h3 .bu{font-size:14px}.lead{margin:10px 0 22px}.story .lead .ul{font-family:var(--ui)}
+header a{gap:8px}header a i{font-style:normal}header .bd{font-size:15px;line-height:1.2}header .bu{font-size:12px;line-height:1.2}header{min-height:57px}
+.pc{text-align:right}.pc .bd,.pc .bu{display:inline-block}.chapters .pc{display:flex;align-items:center}.chapters .pc .bd+.bu{display:none}.chapters div .pc .bu{display:none}
+.chapters em .bu,.steps em .bu{display:none}.chapters small .bd{font-weight:500;color:var(--ink);opacity:.9}.chapters ul a{min-height:54px}.chapters small .bu{opacity:1}
+.steps strong i,.talk strong i{font-style:normal;font-weight:400;font-size:15px;opacity:.75;margin-left:6px}.steps small .bd,.talk small .bd{color:var(--ink);font-size:15px}.steps .next small .bd{color:#fff}
+.ml{min-height:54px}.part .bu{opacity:.75}.tr1{font-size:18px;margin-bottom:8px}
+.st span{font-size:16px}.st strong{font-size:22px}.mw em{text-align:right}.mw em .bu{font-size:13px}
+.story .tools button .bd{font-size:14px;line-height:1.2}.story .tools button .bu{font-size:13px}
+.res b .bu{font-size:14px}.res #say .bu,.say .bu{font-size:13px}.talkp .main .bd{font-size:17px}
+@media(max-width:400px){header a{gap:5px}}
+.story .lead .ul{line-height:1.45}.tabs section{scroll-margin-top:64px}

@@ -3,6 +3,7 @@ addLesson({
   n: 4,
   title: "Sieben kleine Zeugen",
   uk: "Семеро маленьких свідків",
+  topicDe: "Adjektivendungen",
   topic: "Закінчення прикметників",
 
   words: [
@@ -31,6 +32,7 @@ addLesson({
 
   // відмінювання: [дієслово, переклад, "ich, du, er, wir, ihr, sie", які форми виділити (0–5)]
   verbs: {
+    titleDe: "Modalverben und wissen",
     title: "Модальні дієслова і wissen",
     text: `
       <p>Могти, мусити, хотіти, знати. Тут два правила:</p>

@@ -3,6 +3,7 @@ addLesson({
   n: 3,
   title: "Der Sänger mit den großen Ohren",
   uk: "Співак із великими вухами",
+  topicDe: "Wohin? und wo?",
   topic: "Куди? і де?",
 
   words: [
@@ -32,6 +33,7 @@ addLesson({
 
   // відмінювання: [дієслово, переклад, "ich, du, er, wir, ihr, sie", які форми виділити (0–5)]
   verbs: {
+    titleDe: "Starke Verben: a wird ä",
     title: "Сильні дієслова: a стає ä",
     text: `
       <p>Друга група. Правило те саме: міняються лише <i>du</i> та <i>er / sie / es</i>, тільки тут <b>a</b> стає <b>ä</b>.</p>

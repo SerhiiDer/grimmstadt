@@ -3,6 +3,7 @@ addLesson({
   n: 1,
   title: "Die Frau im roten Mantel",
   uk: "Жінка в червоному плащі",
+  topicDe: "Nominativ und Akkusativ",
   topic: "Nominativ і Akkusativ",
 
   // [слово, множина або форма er, переклад, приклад, переклад прикладу, керування дієслова]. У [дужках] те, що треба вписати на перевірці
@@ -32,6 +33,7 @@ addLesson({
 
   // відмінювання: [дієслово, переклад, "ich, du, er, wir, ihr, sie", які форми виділити (0–5)]
   verbs: {
+    titleDe: "Regelmäßige Verben, sein und haben",
     title: "Звичайні дієслова, sein і haben",
     text: `
       <p>Відкидаєш <b>-en</b> і додаєш закінчення: <i>such-en</i>, <i>ich such<b>e</b></i>, <i>du such<b>st</b></i>, <i>er such<b>t</b></i>. Форми для <i>wir</i> і <i>sie / Sie</i> такі самі, як у словнику.</p>
