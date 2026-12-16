@@ -141,10 +141,10 @@ const doneN = n => STEPS.filter(s => `${n}-${s[0]}` in S.done).length;
 const finish = (n, s, v = 1) => { const k = `${n}-${s}`; S.done[k] = Math.max(S.done[k] || 0, v); save(); };
 
 /* ---------- список розділів і меню ---------- */
-const PARTS = [['words', 'Слова: знайомство'], ['test', 'Слова: перевірка'], ['verbs', 'Дієслова'], ['grammar', 'Граматика'], ['translate', 'Переклад'], ['story', 'Розділ історії']];
+const PARTS = [['words', 'Слова: знайомство'], ['test', 'Слова: перевірка'], ['verbs', 'Дієслова'], ['grammar', 'Граматика'], ['translate', 'Переклад'], ['story', 'Розділ історії'], ['talk', 'Розмова з Claude']];
 const mark = (n, k) => {
   const v = S.done[`${n}-${k === 'test' ? 'words' : k}`], l = L[n];
-  if (k === 'words') return '';
+  if (k === 'words' || k === 'talk') return '';
   if (k === 'test') { const u = unseen(n).length; return u === l.words.length ? '' : u ? `ще ${u}` : 'готово'; }
   return v === undefined ? '' : k === 'translate' ? `${v} з ${l.translate.length}` : k === 'story' ? `${v} з ${l.quiz.length}` : 'готово';
 };
@@ -200,6 +200,7 @@ function lesson(n) {
       const r = v === undefined ? '' : k === 'translate' ? `${v} з ${l.translate.length}` : k === 'story' ? `${v} з ${l.quiz.length}` : k === 'words' && unseen(n).length ? `ще ${unseen(n).length} нових` : 'готово';
       return `<li><a href="#lesson-${n}-${k}" class="${k === next ? 'next' : ''}"><strong>${t}</strong><small>${esc(sub[k])}</small><em>${r}</em></a></li>`;
     }).join('')}</ul>
+    ${l.talk ? `<a class="talk" href="#lesson-${n}-talk"><strong>Розмова з Claude</strong><small>Додатково: поговори німецькою, твій співрозмовник – ${esc(l.talk.uk)}</small></a>` : ''}
     <p class="dim">Весь урок займає близько пів години. Кроки можна розбити на кілька днів.</p></div>`);
 }
 
@@ -445,12 +446,46 @@ function story(n) {
     const turn = () => {
       if (i === N) {
         finish(n, 'story', ok); const nx = PLAN.find(p => p.n === n + 1);
-        return end(`${ok} з ${N}`, [`Розділ ${n} прочитано`, nx ? `Далі: «${esc(nx.uk)}».${L[n + 1] ? '' : ' Цей розділ ще пишеться.'}` : 'Це кінець історії.'], L[n + 1] ? [[`#lesson-${n + 1}`, `Розділ ${n + 1}`], ['#home', 'До розділів']] : [['#home', 'До розділів']]);
+        return end(`${ok} з ${N}`, [`Розділ ${n} прочитано`, nx ? `Далі: «${esc(nx.uk)}».${L[n + 1] ? '' : ' Цей розділ ще пишеться.'}` : 'Це кінець історії.'], [...(L[n + 1] ? [[`#lesson-${n + 1}`, `Розділ ${n + 1}`]] : []), ...(l.talk ? [[`#lesson-${n}-talk`, 'Поговорити з Claude']] : []), ['#home', 'До розділів']]);
       }
       step(i, N); task(box, l.quiz[i], y => { if (y) ok++; i++; turn(); });
     };
     turn();
   };
+}
+
+/* ---------- розмова з Claude: готовий текст у новому чаті ---------- */
+const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Claude підкаже українською'], ['Stopp!', 'кінець розмови і розбір помилок']];
+const talkText = n => {
+  const l = L[n], own = Object.keys(S.srs).filter(id => /^\d+g/.test(id) && S.srs[id][0] > 0 && item(id)).map(id => { const m = id.match(/^(\d+)g(.+)$/); return look(+m[1], m[2]).de; }).slice(-15);
+  return `Let's role-play so I can practise speaking German.
+
+I am the detective Emil Falk in the noir fairy-tale city of Grimmstadt. You are ${l.talk.role}
+
+Rules:
+- Speak only German, level ${n < 5 ? 'A1' : 'A2'}: one or two short sentences, present tense, then one question or a hint to ask about. Wait for my answer.
+- Stay in character and let the case move forward a little each time.
+- Grammar I am practising: ${l.topic}.
+- Use these words often: ${l.words.map(w => w[0] + (prep(w) ? ' ' + prep(w) : '')).concat(own).join(', ')}.
+- I speak by voice, so ignore spelling and punctuation.
+- If I say "Hilfe", give me a short hint in Ukrainian. If I don't understand, say it more simply.
+- Don't correct me during the conversation. When I say "Stopp", leave the role and explain my three most important mistakes in Ukrainian, with the correct German sentences.
+
+Start now with your first line.`;
+};
+function talk(n) {
+  const l = L[n]; if (!l.talk) return lesson(n);
+  const text = talkText(n);
+  paint(top(`#lesson-${n}`, 'Розмова') + `<div class="wrap talkp" style="padding-top:28px"><h2 lang="de">${esc(l.talk.who)}</h2><p style="margin-top:12px">${esc(l.talk.task)}</p>
+    <ol><li>Натисни кнопку. Відкриється новий чат Claude з готовим текстом.</li><li>Якщо поле порожнє, просто встав: текст уже скопійовано.</li><li>Надішли його, увімкни голосовий режим і говори.</li></ol>
+    <a class="main gob" id="gotalk" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(text)}">Поговорити</a>
+    <button class="main second" id="cp" style="margin-top:10px">Лише скопіювати текст</button>
+    <h3>Фрази, що виручать</h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span><b lang="de">${a}</b><small>${b}</small></span></li>`).join('')}</ul>
+    <details class="md" style="margin-top:20px"><summary>Що отримає Claude</summary><pre id="tt"></pre></details></div>`);
+  $('#tt').textContent = text;
+  const copy = async () => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+  $('#gotalk').addEventListener('click', () => { copy(); });
+  $('#cp').onclick = async () => note(await copy() ? 'Скопійовано. Встав у новий чат Claude.' : 'Не вдалося скопіювати. Відкрий «Що отримає Claude» і скопіюй вручну.');
 }
 
 /* ---------- слова з тексту і «Мої слова» ---------- */
@@ -593,8 +628,8 @@ document.addEventListener('click', e => {
 
 /* ---------- маршрути ---------- */
 function route() {
-  const h = location.hash.slice(1), m = h.match(/^lesson-(\d+)(?:-(words|test|verbs|grammar|translate|story))?$/);
-  if (m && L[m[1]]) return ({ words, test: n => words(n, true), verbs, grammar, translate, story }[m[2]] || lesson)(+m[1]);
+  const h = location.hash.slice(1), m = h.match(/^lesson-(\d+)(?:-(words|test|verbs|grammar|translate|story|talk))?$/);
+  if (m && L[m[1]]) return ({ words, test: n => words(n, true), verbs, grammar, translate, story, talk }[m[2]] || lesson)(+m[1]);
   ({ review, progress, tables, words: mywords }[h] || home)();
 }
 app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
