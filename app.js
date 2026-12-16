@@ -137,8 +137,9 @@ const note2 = (de, uk) => show(B(de, uk));
 
 /* ---------- спільні шматки ---------- */
 const HEAD = { Розділи: 'Kapitel', Слова: 'Wörter', Дієслова: 'Verben', Граматика: 'Grammatik', Переклад: 'Übersetzung', Розділ: 'Geschichte', Розмова: 'Gespräch', Запитання: 'Fragen', Повторення: 'Wiederholung' };
-const top = (back, label, right = '') => `<header><a href="${back}"><i>←</i><span class="hl">${B(HEAD[label], label)}</span></a><span id="cnt">${right}</span><button id="tb">${B('Tabelle', 'Таблиця')}</button><button id="mb" aria-expanded="false" aria-controls="menu">${B('Menü', 'Меню')}</button></header><nav id="menu" aria-label="Меню" hidden></nav>`;
-const paint = h => { hide(); if ($('#tab').open) $('#tab').close(); synth?.cancel(); app.innerHTML = h; scrollTo(0, 0); };
+const UA = '<button class="ua" aria-pressed="false" aria-label="Показати український переклад">UA</button>';
+const top = (back, label, right = '') => `<header><a href="${back}"><i>←</i><span class="hl">${B(HEAD[label], label)}</span></a><span id="cnt">${right}</span>${UA}<button id="tb">${B('Tabelle', 'Таблиця')}</button><button id="mb" aria-expanded="false" aria-controls="menu">${B('Menü', 'Меню')}</button></header><nav id="menu" aria-label="Меню" hidden></nav>`;
+const paint = h => { hide(); document.body.classList.remove('uk'); if ($('#tab').open) $('#tab').close(); synth?.cancel(); app.innerHTML = h; scrollTo(0, 0); };
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
 const STEPS = [['words', 'Wörter', 'Слова'], ['verbs', 'Verben', 'Дієслова'], ['grammar', 'Grammatik', 'Граматика'], ['translate', 'Übersetzung', 'Переклад'], ['story', 'Geschichte', 'Розділ історії']];
 const doneN = n => STEPS.filter(s => `${n}-${s[0]}` in S.done).length;
@@ -173,13 +174,18 @@ document.addEventListener('click', e => {
   if (a) { if (a.getAttribute('href') === location.hash) { e.preventDefault(); route(); } return; }
   if ($('#menu') && !$('#menu').hidden && !e.target.closest('#menu')) menu(false);
 });
+document.addEventListener('click', e => {       // переклад: UA – для всього екрана, дотик до напису – лише для нього
+  const u = e.target.closest('.ua');
+  if (u) { const on = document.body.classList.toggle('uk'); u.setAttribute('aria-pressed', on); return; }
+  const x = e.target.closest('.bd,.dl'); if (x && !x.closest('button,a,summary') && x.nextElementSibling?.matches('.bu,.ul')) x.nextElementSibling.classList.toggle('show');
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#menu') && !$('#menu').hidden) { menu(false); $('#mb').focus(); } });
 
 /* ---------- головна ---------- */
 function home() {
   const d = due().length, ready = PLAN.filter(p => L[p.n]);
   const cur = ready.find(p => doneN(p.n) < STEPS.length), fresh = !Object.keys(S.done).length;
-  paint(`<div class="poster"></div><div class="wrap">
+  paint(`${UA}<div class="poster"></div><div class="wrap">
     <div class="intro"><h1>Nacht über Grimmstadt</h1>
     <p>${both(['In dieser Stadt wohnen Figuren aus den Märchen. Aber jemand stiehlt das Ende ihrer Geschichten, und dann verschwinden auch Menschen. Detektiv Emil Falk sucht den Dieb. Hilf ihm!', 'У цьому місті живуть герої казок. Але хтось краде кінці їхніх історій, і тоді зникають і люди. Детектив Еміль Фальк шукає злодія. Допоможи йому!'])}</p></div>
     <div class="acts">
@@ -199,7 +205,7 @@ function lesson(n) {
   const l = L[n], next = STEPS.find(s => !(`${n}-${s[0]}` in S.done))?.[0];
   const sub = { words: B(`${l.words.length} Wörter mit Beispielen`, `${l.words.length} ${plural(l.words.length, 'слово', 'слова', 'слів')} із прикладами`), verbs: B(esc(l.verbs.titleDe), esc(l.verbs.title)), grammar: B(esc(l.topicDe), esc(l.topic)), translate: B(`${l.translate.length} Sätze auf Deutsch schreiben`, `${l.translate.length} ${plural(l.translate.length, 'речення', 'речення', 'речень')} написати німецькою`), story: B(`Lesen und ${l.quiz.length} Fragen`, `Читання і ${l.quiz.length} запитання`) };
   paint(top('#home', 'Розділи') + `<div class="wrap" style="padding-top:28px">
-    <p class="dim" style="margin:0 0 4px">Kapitel ${n} · Розділ ${n}</p><h2 lang="de">${esc(l.title)}</h2><p class="dim" style="margin-top:8px">${esc(l.uk)}</p>
+    <p class="dim" style="margin:0 0 4px">Kapitel ${n}</p><h2 class="bd" lang="de">${esc(l.title)}</h2><p class="bu" style="margin:8px 0 0;font-size:16px">${esc(l.uk)}</p>
     <ul class="steps">${STEPS.map(([k, t, u]) => {
       const v = S.done[`${n}-${k}`];
       const r = v === undefined ? '' : k === 'translate' ? `${v} / ${l.translate.length}` : k === 'story' ? `${v} / ${l.quiz.length}` : k === 'words' && unseen(n).length ? B(`noch ${unseen(n).length}`, `ще ${unseen(n).length}`) : DONE;
@@ -488,7 +494,7 @@ function talk(n) {
     <ol>${HOW.map(x => `<li>${both(x)}</li>`).join('')}</ol>
     <a class="main gob" id="gotalk" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(text)}">${B('Sprechen', 'Поговорити')}</a>
     <button class="main second" id="cp" style="margin-top:10px">${B('Nur den Text kopieren', 'Лише скопіювати текст')}</button>
-    <h3>${B('Nützliche Sätze', 'Фрази, що виручать')}</h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span><b lang="de">${a}</b><small>${b}</small></span></li>`).join('')}</ul>
+    <h3>${B('Nützliche Sätze', 'Фрази, що виручать')}</h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span>${both([a, b])}</span></li>`).join('')}</ul>
     <details class="md" style="margin-top:20px"><summary><span>${B('Das bekommt Claude', 'Що отримає Claude')}</span></summary><pre id="tt"></pre></details></div>`);
   $('#tt').textContent = text;
   const copy = async () => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };

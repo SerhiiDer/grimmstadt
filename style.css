@@ -198,3 +198,10 @@ header a{gap:8px}header a i{font-style:normal}header .bd{font-size:15px;line-hei
 .res b .bu{font-size:14px}.res #say .bu,.say .bu{font-size:13px}.talkp .main .bd{font-size:17px}
 @media(max-width:400px){header a{gap:5px}}
 .story .lead .ul{line-height:1.45}.tabs section{scroll-margin-top:64px}
+
+/* українська прихована, доки не натиснеш */
+body:not(.uk) :is(.bu,.ul):not(.show),body:not(.uk) :is(.steps,.talk) strong i{display:none}
+:is(.bd,.dl):not(button *,a *,summary *):has(+:is(.bu,.ul)){cursor:pointer;text-decoration:underline dotted 1px;text-decoration-color:#a9c2bc88;text-underline-offset:5px}
+.ua{background:var(--up);padding:8px 9px;font-size:14px;font-weight:600}.uk .ua{background:var(--pale);color:#12292d}
+#app>.ua{position:absolute;z-index:2;top:calc(10px + env(safe-area-inset-top,0px));right:12px;padding:8px 14px}
+header a{flex:0 1 auto;overflow:hidden}header .hl{overflow:hidden;text-overflow:ellipsis}header .hl .bd{overflow:hidden;text-overflow:ellipsis}header button{flex:none}
