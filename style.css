@@ -222,3 +222,4 @@ header a{flex:0 1 auto;overflow:hidden}header .hl{overflow:hidden;text-overflow:
 body:has(.dock) #tip{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 #akey{width:100%;min-height:50px;padding:10px 14px;background:var(--up);border:1px solid var(--line);border-radius:6px;margin-bottom:10px;font-size:16px}#aerr{color:var(--bad);margin-top:10px}.talkp ol a{color:var(--ink);font-weight:600}
 .msg{scroll-margin:70px 0 225px}.chips button{font-size:14.5px;padding:8px 11px}
+.msg.q{margin-left:auto;background:none;border:1px solid var(--pale)}

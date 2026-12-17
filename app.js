@@ -519,12 +519,12 @@ const CMD = [      // короткі прохання, які епка розу�
 function talk(n) {
   const l = L[n]; if (!l.talk) return lesson(n);
   if (!syncHost || !AI.k) return talkSetup(n);
-  let hist = read(TKEY, {})[n]; hist = Array.isArray(hist) ? hist.filter(h => h && typeof h.t === 'string' && /^[auhfx]$/.test(h.r)) : [];
-  let caseText = null, mode = 'idle', rec = null, timer = null, dead = false, gen = 0, heard = '', blank = 0, lock = null, utter = null, dog = null;
+  let hist = read(TKEY, {})[n]; hist = Array.isArray(hist) ? hist.filter(h => h && typeof h.t === 'string' && /^[auhfq]$/.test(h.r)) : [];
+  let caseText = null, mode = 'idle', rec = null, timer = null, dead = false, gen = 0, heard = '', tongue = 'de-DE', blank = 0, lock = null, utter = null, dog = null;
   const keep = () => { const a = read(TKEY, {}); a[n] = hist.slice(-60); write(TKEY, a); };
   paint(top(`#lesson-${n}`, 'Розмова') + `<div class="wrap dlg"><div class="who"><h2 class="bd" lang="de">${esc(l.talk.who)}</h2><p class="bu">${esc(l.talk.uk)}</p><button id="gear" aria-expanded="false">${B('Einstellungen', 'Налаштування')}</button></div>
     <div id="set" hidden></div><div class="task1">${both(l.talk.task)}</div><div id="log" aria-live="polite"></div></div>
-    <div class="dock"><div class="chips" hidden>${[['help', 'Hilfe', 'Підказка'], ['slow', 'Langsamer', 'Повільніше'], ['again', 'Noch einmal', 'Ще раз'], ['stop', 'Stopp', 'Кінець і розбір'], ['simple', 'Einfacher', 'Простіше']].map(c => `<button data-c="${c[0]}">${B(c[1], c[2])}</button>`).join('')}</div>
+    <div class="dock"><div class="chips" hidden>${[['help', 'Hilfe', 'Підказка'], ['uk', 'Auf Ukrainisch', 'Українською'], ['slow', 'Langsamer', 'Повільніше'], ['again', 'Noch einmal', 'Ще раз'], ['stop', 'Stopp', 'Кінець і розбір'], ['simple', 'Einfacher', 'Простіше']].map(c => `<button data-c="${c[0]}">${B(c[1], c[2])}</button>`).join('')}</div>
       <form id="say1" hidden><textarea id="tin" rows="1" lang="de" aria-label="Твоя відповідь" placeholder="Sprich oder schreib …" autocapitalize="off" autocomplete="off"></textarea><button id="send">${B('Senden', 'Надіслати')}</button></form>
       <button class="main" id="orb"></button></div>`);
   const log = $('#log'), orb = $('#orb'), tin = $('#tin');
@@ -555,13 +555,13 @@ function talk(n) {
   };
   const listen = () => {
     hush(); if (dead) return; if (!Rec) { set('wait'); tin.focus({ preventScroll: true }); return; }
-    const my = gen; set('listen'); const r = rec = new Rec(); r.lang = 'de-DE'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const my = gen; set('listen'); if (tongue !== 'de-DE') orb.innerHTML = B('Ich höre Ukrainisch …', 'Слухаю українською…'); const r = rec = new Rec(); r.lang = tongue; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     const before = heard; let now1 = '';
     const arm = () => { clearTimeout(timer); timer = setTimeout(() => { const t = heard; hush(); answer(t); }, AI.pause * 1000); };
     if (heard) arm();
     r.onresult = e => { if (my !== gen) return; now1 = [...e.results].map(x => x[0].transcript).join(' ').trim(); heard = (before + ' ' + now1).trim(); tin.value = heard; blank = 0; clearTimeout(timer); };
-    r.onerror = e => { if (my !== gen) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { hush(); set('wait'); fail('Немає доступу до мікрофона. Дозволь його для цього сайту в налаштуваннях браузера або пиши відповіді.'); } else if (e.error === 'network' || e.error === 'language-not-supported' || e.error === 'audio-capture') { hush(); set('wait'); fail('Розпізнавання мови зараз не працює. Можна писати відповіді.'); } };
-    r.onend = () => { if (my !== gen || dead) return; rec = null; if (heard) { if (now1) { listen(); } return; } if (++blank > 2) { blank = 0; hush(); set('wait'); } else listen(); };
+    r.onerror = e => { if (my !== gen) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { hush(); set('wait'); fail('Немає доступу до мікрофона. Дозволь його для цього сайту в налаштуваннях браузера або пиши відповіді.'); } else if (e.error === 'network' || e.error === 'language-not-supported' || e.error === 'audio-capture') { const uk = tongue !== 'de-DE'; tongue = 'de-DE'; hush(); set('wait'); fail(uk ? 'Телефон не зміг розпізнати українську. Напиши запитання в полі, українською теж можна.' : 'Розпізнавання мови зараз не працює. Можна писати відповіді.'); } };
+    r.onend = () => { if (my !== gen || dead) return; rec = null; if (heard) { if (now1) { listen(); } return; } if (++blank > 2) { blank = 0; tongue = 'de-DE'; hush(); set('wait'); } else listen(); };
     try { r.start(); } catch { set('wait'); }
   };
   const msgs = extra => {
@@ -584,7 +584,8 @@ function talk(n) {
   const reply = extra => ask(extra, 'a', t => speak(t, listen));
   const last = () => hist.findLast(h => h.r === 'a')?.t;
   const cmd = c => {
-    heard = ''; tin.value = '';
+    heard = ''; tin.value = ''; blank = 0; tongue = 'de-DE';
+    if (c === 'uk') { tongue = 'uk-UA'; return listen(); }
     if (c === 'slow' || c === 'fast') { AI.rate = Math.round(Math.min(1.2, Math.max(.5, AI.rate + (c === 'slow' ? -.15 : .15))) * 100) / 100; keepAI(); drawSet(); const t = last(); return t ? speak(t, listen) : listen(); }
     if (c === 'again') { const t = last(); return t ? speak(t, listen) : listen(); }
     if (c === 'simple') return reply('[I did not understand. Say your last line again with simpler and fewer German words, in character.]');
@@ -593,6 +594,10 @@ function talk(n) {
   };
   const answer = t => {
     t = t.trim(); heard = ''; tin.value = ''; blank = 0; if (!t) return listen();
+    if (tongue !== 'de-DE' || (t.match(/[а-яіїєґ]/gi) || []).length > t.length / 2) {      // запитання українською – поза роллю
+      tongue = 'de-DE'; add('q', t);
+      return ask(`[The learner asks outside the role, in Ukrainian: "${t}". If they want to know how to say something, the first line of your reply is only the German sentence, simple and fitting this conversation, and the second line a very short explanation in Ukrainian. Otherwise answer in Ukrainian. At most 35 words. Do not continue the role-play in this reply.]`, 'h', a => { const de = a.split('\n')[0].trim(); /[а-яіїєґ]/i.test(de) ? listen() : speak(de, listen); });
+    }
     const bare = t.toLowerCase().replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim(), c = CMD.find(x => x[0].test(bare));
     if (c) return cmd(c[1]); add('u', t); reply();
   };
