@@ -230,11 +230,12 @@ const word = w => { const m = w[0].match(/^(der|die|das) (.+)/); return m ? `<sp
 const prep = w => (w[5] || '').split('+')[0].trim();
 const bare = w => w[3].replace(/[[\]]/g, '');
 const voice = w => `${w[0]} ${prep(w)}. ${bare(w)}`;
+const DIES = /\b(der|die|das|den|dem)\b/i, DEM = { der: 'er', die: 'e', das: 'es', den: 'en', dem: 'em' };      // der – dieser, das – dieses: теж правильно
 const gapTask = w => {            // речення з пропуском замість слова
   const gap = w[3].match(/\[(.+?)\]/)[1], noun = /^(der|die|das) /.test(w[0]), tail = gap.split(' ').at(-1);
   const h = !noun ? (w[1] ? [['Verb', 'дієслово'], /^sich /.test(w[0]) && ['sich in der richtigen Form', 'sich у потрібній формі'], prep(w) && gap.split(' ').includes(prep(w)) && ['Präposition', 'прийменник'], /^[dD](er|ie|as|en|em)$/.test(tail) ? ['Artikel', 'артикль'] : /^ein/.test(tail) ? ['unbestimmter Artikel', 'неозначений артикль'] : tail === 'mir' ? ['Pronomen', 'займенник'] : ''].filter(Boolean).reduce((a, x) => a ? [`${a[0]} + ${x[0]}`, `${a[1]} + ${x[1]}`] : x, null) : null)
     : /^k?ein/i.test(gap) ? (/^k/i.test(gap) ? ['Nomen mit kein', 'іменник із kein'] : ['Nomen mit unbestimmtem Artikel', 'іменник із неозначеним артиклем']) : /^mein/i.test(gap) ? ['Nomen mit mein', 'іменник із mein'] : ['Nomen mit bestimmtem Artikel', 'іменник з означеним артиклем'];
-  return { t: 'f', top: w[2], ask: h ? B(`Schreib auf Deutsch: ${h[0]}`, `Впиши німецькою: ${h[1]}`) : B('Schreib auf Deutsch', 'Впиши німецькою'), q: w[3].replace(/\[.+?\]/, '___'), sub: w[4], a: [gap], noun, voice: bare(w),
+  return { t: 'f', top: w[2], ask: h ? B(`Schreib auf Deutsch: ${h[0]}`, `Впиши німецькою: ${h[1]}`) : B('Schreib auf Deutsch', 'Впиши німецькою'), q: w[3].replace(/\[.+?\]/, '___'), sub: w[4], a: DIES.test(gap) ? [gap, gap.replace(DIES, x => (/^D/.test(x) ? 'D' : 'd') + 'ies' + DEM[x.toLowerCase()])] : [gap], noun, voice: bare(w),
     e: w[0] + (w[5] ? ` ${w[5]}` : '') + (w[1] ? `, ${w[1]}` : '') };
 };
 const back = w => `<div class="w" lang="de">${word(w)}</div>${w[1] ? `<div class="pl" lang="de">${esc(w[1])}</div>` : ''}${w[5] ? `<div class="gov" lang="de">${esc(w[5])}</div>` : ''}<div class="tr">${esc(w[2])}</div>
@@ -393,6 +394,8 @@ function task(box, t, cb) {
         else if (mine.join() === need.slice(0, -1).join()) why = `Майже: бракує ще одного слова, це ${what}. `;
         else if (mine[0] === need[0]) why = 'Дієслово правильне, перевір решту. ';
       }
+      const dies = !hit && !near && t.a[1]?.match(/\bdies\w+/i)?.[0];
+      if (dies && /\bdies\w*/i.test(inp.value) && flat(inp.value).replace(/\bdies\w*/, '') === flat(t.a[1]).replace(/\bdies\w*/, '')) why = `Майже: закінчення інше. Тут ${t.a[0].match(DIES)[0].toLowerCase()} або ${dies.toLowerCase()}. `;
       result(hit || near, why);
     };
     if (t.top) { $('#skip').onclick = () => result(false); inp.focus({ preventScroll: true }); }
