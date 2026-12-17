@@ -231,7 +231,7 @@ const bare = w => w[3].replace(/[[\]]/g, '');
 const voice = w => `${w[0]} ${prep(w)}. ${bare(w)}`;
 const gapTask = w => {            // речення з пропуском замість слова
   const gap = w[3].match(/\[(.+?)\]/)[1], noun = /^(der|die|das) /.test(w[0]), tail = gap.split(' ').at(-1);
-  const h = !noun ? (w[1] ? [['Verb', 'дієслово'], /^sich /.test(w[0]) && ['sich in der richtigen Form', 'sich у потрібній формі'], prep(w) && ['Präposition', 'прийменник'], /^[dD](er|ie|as|en|em)$/.test(tail) ? ['Artikel', 'артикль'] : /^ein/.test(tail) ? ['unbestimmter Artikel', 'неозначений артикль'] : tail === 'mir' ? ['Pronomen', 'займенник'] : ''].filter(Boolean).reduce((a, x) => a ? [`${a[0]} + ${x[0]}`, `${a[1]} + ${x[1]}`] : x, null) : null)
+  const h = !noun ? (w[1] ? [['Verb', 'дієслово'], /^sich /.test(w[0]) && ['sich in der richtigen Form', 'sich у потрібній формі'], prep(w) && gap.split(' ').includes(prep(w)) && ['Präposition', 'прийменник'], /^[dD](er|ie|as|en|em)$/.test(tail) ? ['Artikel', 'артикль'] : /^ein/.test(tail) ? ['unbestimmter Artikel', 'неозначений артикль'] : tail === 'mir' ? ['Pronomen', 'займенник'] : ''].filter(Boolean).reduce((a, x) => a ? [`${a[0]} + ${x[0]}`, `${a[1]} + ${x[1]}`] : x, null) : null)
     : /^k?ein/i.test(gap) ? (/^k/i.test(gap) ? ['Nomen mit kein', 'іменник із kein'] : ['Nomen mit unbestimmtem Artikel', 'іменник із неозначеним артиклем']) : /^mein/i.test(gap) ? ['Nomen mit mein', 'іменник із mein'] : ['Nomen mit bestimmtem Artikel', 'іменник з означеним артиклем'];
   return { t: 'f', top: w[2], ask: h ? B(`Schreib auf Deutsch: ${h[0]}`, `Впиши німецькою: ${h[1]}`) : B('Schreib auf Deutsch', 'Впиши німецькою'), q: w[3].replace(/\[.+?\]/, '___'), sub: w[4], a: [gap], noun, voice: bare(w),
     e: w[0] + (w[5] ? ` ${w[5]}` : '') + (w[1] ? `, ${w[1]}` : '') };
@@ -288,10 +288,10 @@ function words(n, quick) {
 const WHO = ['ich', 'du', 'er, sie, es', 'wir', 'ihr', 'sie, Sie'];
 const forms = v => v[2].split(', ');
 const conjTable = list => `<div class="vt"><table><thead><tr><th></th>${list.map(v => `<th scope="col" lang="de">${esc(v[0])}</th>`).join('')}</tr></thead><tbody>${WHO.map((p, i) => `<tr><th scope="row" lang="de">${p}</th>${list.map(v => `<td lang="de">${v[3].includes(i) ? `<mark>${esc(forms(v)[i])}</mark>` : esc(forms(v)[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-function conj(box, v, cb) {
+function conj(box, v, cb, task) {
   const f = forms(v), ask = [0, 1, 2, 4];      // wir і sie збігаються зі словниковою формою, крім sein
   if (v[0] === 'sein') ask.splice(3, 0, 3);
-  box.innerHTML = `<div class="task"><div class="top" lang="de">${esc(v[0])}</div><div class="tr1">${esc(v[1])}</div><div class="dim">${B('Schreib die Formen im Präsens', 'Впиши форми теперішнього часу')}</div>
+  box.innerHTML = `<div class="task"><div class="top" lang="de">${esc(v[0])}</div><div class="tr1">${esc(v[1])}</div><div class="dim">${task || B('Schreib die Formen im Präsens', 'Впиши форми теперішнього часу')}</div>
     <div class="cj">${WHO.map((p, i) => `<label for="c${i}" lang="de">${p}</label>${ask.includes(i) ? `<input id="c${i}" data-c="${i}" lang="de" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">` : `<span class="given" lang="de">${esc(f[i])}</span>`}`).join('')}</div>
     <div class="keys">${KEYS.map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div><button class="main" id="chk">${B('Prüfen', 'Перевірити')}</button><div id="res" aria-live="polite"></div></div>`;
   const ins = $$('[data-c]', box); let cur = ins[0];
@@ -314,6 +314,7 @@ function conj(box, v, cb) {
   $$('[data-k]', box).forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { cur.setRangeText(b.dataset.k, cur.selectionStart, cur.selectionEnd, 'end'); cur.focus(); }; });
   $('#chk').onclick = check; ins[0].focus({ preventScroll: true });
 }
+const vtask = n => L[n].verbs.taskDe ? B(esc(L[n].verbs.taskDe), esc(L[n].verbs.task)) : '';
 function verbs(n) {
   const v = L[n].verbs, N = v.list.length;
   paint(top(`#lesson-${n}`, 'Дієслова') + `<div class="wrap gram"><h2 class="uih">${B(esc(v.titleDe), esc(v.title))}</h2><div style="margin-top:16px">${v.text}</div>${conjTable(v.list)}<button class="main" id="ok" style="margin-top:16px">${B('Üben', 'Потренуватися')}</button></div>`);
@@ -328,7 +329,7 @@ function verbs(n) {
         if (y) { ok++; const id = `${n}v${k}`; if (!S.srs[id]) rate(id, true); else if (missed.has(k)) rate(id, false); }
         else { missed.add(k); q.splice(Math.min(1, q.length), 0, k); }
         turn();
-      });
+      }, vtask(n));
     };
     turn();
   };
@@ -489,15 +490,22 @@ const HOW = [['Drück auf „Sprechen“. Ein neuer Chat mit Claude öffnet sich
   ['Ist das Feld leer? Dann füge den Text ein. Er ist schon kopiert.', 'Поле порожнє? Тоді встав текст. Він уже скопійований.'],
   ['Schick den Text ab, schalte den Sprachmodus ein und sprich!', 'Надішли текст, увімкни голосовий режим і говори!']];
 const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Допоможи! Claude підкаже українською.'], ['Stopp!', 'Стоп! Кінець розмови і розбір помилок.']];
+const CASE = 'https://serhiider.github.io/grimmstadt/story/';
 const talkText = n => {
-  const l = L[n], own = mine().map(id => show1(id)[0]).slice(-15);
-  return `Let's role-play so I can practise speaking German.
+  const l = L[n], own = mine().map(id => show1(id)[0]).slice(0, 15);
+  const past = PLAN.filter(p => p.n <= n && L[p.n]?.talk).slice(-5).map(p => `${p.n}. ${L[p.n].talk.recap}`).join('\n');
+  return `Let's role-play so I can practise speaking German. I am the detective Emil Falk in the noir fairy-tale city of Grimmstadt. I have just read chapter ${n}. You are ${l.talk.role}
 
-I am the detective Emil Falk in the noir fairy-tale city of Grimmstadt. You are ${l.talk.role}
+First open this case file and read it: ${CASE}case${String(n).padStart(2, '0')}.txt
+It has the chapter itself, what your character knows and what your character hides. If you cannot open it, say so in one short Ukrainian sentence and then play with the facts below.
+
+What has happened so far:
+${past}
 
 Rules:
-- Speak only German, level ${n < 5 ? 'A1' : 'A2'}: one or two short sentences, present tense, then one question or a hint to ask about. Wait for my answer.
-- Stay in character and let the case move forward a little each time.
+- The case file is the only truth. Do not invent new names, places, clues or events. If I ask about something that is not there, your character does not know it.
+- Never tell me outside the role what your character hides, and do not guess how the story goes on.
+- Speak only German, level ${n < 5 ? 'A1, present tense' : 'A2, simple sentences'}: one or two short sentences, then one question or hint. Wait for my answer.
 - Grammar I am practising: ${l.topicDe}.
 - Use these words often: ${l.words.map(w => w[0] + (prep(w) ? ' ' + prep(w) : '')).concat(own).join(', ')}.
 - I speak by voice, so ignore spelling and punctuation.
@@ -600,7 +608,7 @@ function review() {
   const turn = () => {
     if (i === N) { const r = due().length; return end(`${ok} / ${N}`, [B('Wiederholung fertig!', 'Повторення завершено!'), B('Was du weißt, kommt später wieder. Was du vergessen hast, kommt morgen.', 'Що знаєш, повернеться пізніше. Що забув, прийде завтра.')], r ? [['#review', B(`Noch ${r}`, `Ще ${r}`)], ['#home', B('Zu den Kapiteln', 'До розділів')]] : [['#home', B('Zu den Kapiteln', 'До розділів')]]); }
     step(i, N); const id = q[i], x = item(id), cb = y => { if (y) ok++; rate(id, y); i++; turn(); };
-    /^\d+g/.test(id) ? textCard(box, id, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : id.includes('v') ? conj(box, x, cb) : id.includes('p') ? trans(box, x, cb) : Array.isArray(x) ? card(box, x, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : task(box, x, cb);
+    /^\d+g/.test(id) ? textCard(box, id, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : id.includes('v') ? conj(box, x, cb, vtask(+id.split('v')[0])) : id.includes('p') ? trans(box, x, cb) : Array.isArray(x) ? card(box, x, S.srs[id][0] % 2 ? 'uk' : 'de', cb) : task(box, x, cb);
   };
   turn();
 }

@@ -111,7 +111,10 @@ addLesson({
     who: "Herr Wolf",
     uk: "пан Вольф",
     task: ["Er ist höflich und hat eine schöne Stimme, aber er sagt nicht die Wahrheit. Finde die Lüge!", "Він чемний і має гарний голос, але не каже правди. Знайди брехню!"],
-    role: "Herr Wolf, a tall, charming singer with a grey beard and a beautiful voice. He politely denies that he sells stolen fairy-tale endings to a rich man without a shadow, and sometimes contradicts himself."
+    role: "Herr Wolf, a tall, charming singer with a grey beard, yellow eyes and a beautiful voice. Emil meets him again later that night in the empty street behind the bar. He is polite and amused, and he lies.",
+    recap: "The singer is called Herr Wolf. He jokes about an old woman and a wolf, then the light goes out and he is gone; only his grey hat is left. In the bar sit seven small men in red caps, witnesses who say nothing. The paper is their ending: for three days the young woman in their picture has been asleep. Emil gives it back, the barman reads it aloud, and she opens her eyes. In return they tell him that the wolf does not work alone. He sells the endings to a rich man who has no name and no shadow.",
+    knows: "He sings in the bar every night. He sells endings to the man without a shadow, who pays well. He knows that the grandmother is alive.",
+    hides: "Everything above. He says he was at home last night, although he sang in the bar. He says he has never met the grandmother, but he praises her cake. Let Emil catch exactly these two contradictions. When caught he laughs and admits only that he 'knows the house'. He never says where the grandmother is and never gives more about the rich man than 'Ich kenne keinen Namen'."
   },
 
   gloss: {

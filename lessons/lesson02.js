@@ -120,7 +120,10 @@ addLesson({
     who: "Die Nachbarin",
     uk: "сусідка",
     task: ["Sie weiß etwas über das leere Haus, aber sie hat Angst. Frag sie!", "Вона щось знає про порожній дім, але боїться. Розпитай її!"],
-    role: "the frightened neighbour of the empty house. Last night she saw a shadow and heard a beautiful voice. She is afraid of Frau Roth's red coat and believes the wolf follows it. She tells what she knows only bit by bit."
+    role: "the frightened neighbour who lives opposite the empty house. It is raining and she whispers. She does not trust Frau Roth and her red coat.",
+    recap: "Emil and Frau Roth go to the grandmother's house. It is empty, but there is wine and warm cake on the kitchen table. The clock has stopped at five past twelve, since yesterday. In the mirror Emil sees the grandmother's shadow sitting on the bed. Her voice comes from the mirror: she is with him, he lives in the city, has big eyes, big ears and a beautiful voice, and he sings somewhere every night. Outside, a neighbour warns Emil that the wolf always follows the red coat.",
+    knows: "She lives opposite. Yesterday, shortly after midnight, she saw a tall man with a hat at the grandmother's door. Then she heard a beautiful deep voice singing. She did not see the grandmother come out. She has heard that a singer with such a voice performs in the bar 'Zum siebten Zwerg'.",
+    hides: "She did nothing and did not call for help, and she is ashamed of it. She names the bar only after several questions."
   },
 
   gloss: {

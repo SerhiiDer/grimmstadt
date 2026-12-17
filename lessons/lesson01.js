@@ -118,7 +118,10 @@ addLesson({
     who: "Frau Roth",
     uk: "пані Рот",
     task: ["Sie kommt in der Nacht in dein Büro. Frag sie nach der Großmutter und nach dem Buch!", "Вона приходить до твого офісу вночі. Розпитай її про бабусю і про книгу!"],
-    role: "Frau Roth, a nervous client in a wet red coat. It is night, in Emil's office. Her grandmother has disappeared, and the ending of an old fairy tale has vanished from her book. She hides that she is afraid of someone."
+    role: "Frau Roth, a nervous client in a wet red coat. It is night, in Emil's office. She is polite and worried, and she avoids one subject: the wolf.",
+    recap: "A rainy night. Frau Roth, in a red coat, comes to Emil's office. Her grandmother is gone since yesterday. She brings an old book. In the fairy tale of the girl, the grandmother and the wolf the ending has vanished: the page is white. In the book lies a letter: 'Heute nehme ich das Ende. Morgen nehme ich die Stadt.' Emil takes the case.",
+    knows: "Her grandmother lives alone in a house in a dark street; Frau Roth has a key. Yesterday evening she brought her wine and cake, as she often does. This morning the house was silent. The book belongs to the grandmother and is very old. Yesterday the tale still had its ending. She has read the letter but does not know the handwriting.",
+    hides: "She is afraid of a man with big ears and knows him from long ago. If asked about the wolf she says 'Das ist nur ein Märchen' and changes the subject. She does not admit more than that."
   },
 
   gloss: {

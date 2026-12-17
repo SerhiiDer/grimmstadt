@@ -121,7 +121,10 @@ addLesson({
     who: "Der Barmann",
     uk: "бармен",
     task: ["Er kennt den Sänger mit den großen Ohren. Wo ist der Sänger? Frag ihn!", "Він знає співака з великими вухами. Де той співак? Розпитай його!"],
-    role: "the very small barman of the bar 'Zum siebten Zwerg'. He knows the singer with the big ears but answers evasively with dry humour. He says where things and people are, or where they go."
+    role: "the very small barman of the bar 'Zum siebten Zwerg'. He stands on a chair behind the counter. He answers evasively and with dry humour. The singer has just left the stage.",
+    recap: "Emil goes to the bar 'Zum siebten Zwerg'. Above the counter hangs a picture of seven small men and a young woman. A tall singer with big ears under his hat sings an old tale, but its ending is missing. Emil follows him behind the stage. The small room is empty, with a coat and a hat. Under the chair lies a piece of paper: 'Und wenn sie nicht gestorben sind, dann leben sie noch heute.' It is a stolen ending. Then a heavy, hairy hand lies on Emil's shoulder.",
+    knows: "The singer has come every night for two weeks. He drinks only water and pays with old coins. His room is behind the stage. Everybody in the bar closes their eyes when he sings. The songs are old tales, and lately they have no ending. The barman has six brothers.",
+    hides: "The picture above the counter makes him sad and he will not say why: 'Fragen Sie nicht nach dem Bild.' He is afraid of the singer and refuses to say his name."
   },
 
   gloss: {
