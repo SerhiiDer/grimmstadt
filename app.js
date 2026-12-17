@@ -765,8 +765,9 @@ function progress() {
 
 /* ---------- таблиця відмінювань ---------- */
 const ROWS = ['Nominativ|wer? хто?', 'Akkusativ|wen? кого?', 'Dativ|wem? кому?', 'Genitiv|wessen? чий?'];
-const grid = (head, rows, cells) => `<table><thead><tr><th></th>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${cells.map((r, i) => {
-  const [a, b] = rows[i].split('|'); return `<tr><th scope="row"><b lang="de">${a}</b>${b ? `<small>${b}</small>` : ''}</th>${r.split(' ').map((c, k) => `<td lang="de">${i && c !== '–' && c !== cells[0].split(' ')[k] ? `<mark>${c}</mark>` : c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+const grid = (head, rows, cells) => { if (rows === ROWS) { const o = [0, 3, 2, 1]; rows = o.map(i => ROWS[i]); cells = o.map(i => cells[i]); }      // порядок: Nom., Gen., Dat., Akk.
+  return `<table><thead><tr><th></th>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${cells.map((r, i) => {
+  const [a, b] = rows[i].split('|'); return `<tr><th scope="row"><b lang="de">${a}</b>${b ? `<small>${b}</small>` : ''}</th>${r.split(' ').map((c, k) => `<td lang="de">${i && c !== '–' && c !== cells[0].split(' ')[k] ? `<mark>${c}</mark>` : c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`; };
 const RODY = ['mask.<br>чол.', 'fem.<br>жін.', 'neutr.<br>сер.', 'Plural<br>мн.'];
 const STRONG = ['essen|isst|їсти', 'fressen|frisst|жерти, їсти (про тварин)', 'geben|gibt|давати', 'treffen|trifft|зустрічати', 'vergessen|vergisst|забувати', 'werfen|wirft|кидати', 'sterben|stirbt|помирати', 'brechen|bricht|ламати', 'werden|wird|ставати', 'sehen|sieht|бачити', 'stehlen|stiehlt|красти', 'geschehen|geschieht|ставатися (es geschieht)', 'fallen|fällt|падати', 'gefallen|gefällt|подобатися', 'fangen|fängt|ловити', 'halten|hält|тримати', 'lassen|lässt|лишати, дозволяти', 'wachsen|wächst|рости', 'laufen|läuft|бігти, іти'];
 const tablesHtml = () => {
@@ -781,7 +782,7 @@ const tablesHtml = () => {
       <p>Dativ множини додає <b>-n</b>: <i>die Kinder, mit den Kinder<b>n</b></i>. Не додає, якщо множина вже на -n або на -s.</p>
       <p>Genitiv чоловічого й середнього роду додає <b>-s</b> або <b>-es</b>: <i>das Ende des Märchen<b>s</b></i>.</p>
       <p>Деякі слова чоловічого роду мають <b>-n</b> або <b>-en</b> всюди, крім Nominativ: <i>der Mensch, den Mensch<b>en</b></i>; <i>der Junge, den Junge<b>n</b></i>; <i>der Nachbar, den Nachbar<b>n</b></i>.</p>`],
-    [['Pronomen', 'Займенники'], grid(['Nom.', 'Akk.', 'Dat.'], ['я', 'ти', 'він', 'вона', 'воно', 'ми', 'ви', 'вони', 'Ви', 'хто', 'що'], ['ich mich mir', 'du dich dir', 'er ihn ihm', 'sie sie ihr', 'es es ihm', 'wir uns uns', 'ihr euch euch', 'sie sie ihnen', 'Sie Sie Ihnen', 'wer wen wem', 'was was –']).replace(/<\/?mark>/g, '')],
+    [['Pronomen', 'Займенники'], grid(['Nom.', 'Dat.', 'Akk.'], ['я', 'ти', 'він', 'вона', 'воно', 'ми', 'ви', 'вони', 'Ви', 'хто', 'що'], ['ich mir mich', 'du dir dich', 'er ihm ihn', 'sie ihr sie', 'es ihm es', 'wir uns uns', 'ihr euch euch', 'sie ihnen sie', 'Sie Ihnen Sie', 'wer wem wen', 'was – was']).replace(/<\/?mark>/g, '')],
     [['Präpositionen', 'Прийменники'], `<h3>${B('Immer Akkusativ', 'Завжди Akkusativ')}</h3><p class="de">durch, für, gegen, ohne, um</p><h3>${B('Immer Dativ', 'Завжди Dativ')}</h3><p class="de">aus, außer, bei, mit, nach, seit, von, zu</p>
       <h3>${B('Wohin? Akkusativ. Wo? Dativ', 'Куди? Akkusativ. Де? Dativ')}</h3><p class="de">in, an, auf, unter, über, vor, hinter, neben, zwischen</p>
       <p><i>Ich gehe in <b>den</b> Wald.</i> Куди? <i>Ich bin in <b>dem</b> Wald (im Wald).</i> Де?</p>
