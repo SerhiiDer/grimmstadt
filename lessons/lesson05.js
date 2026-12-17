@@ -110,6 +110,7 @@ addLesson({
 
   // розмова з Claude: співрозмовник, українською, завдання, роль; recap, knows і hides ідуть у файл справи
   talk: {
+    pitch: 1.1,
     who: "Der Schneider",
     uk: "кравець",
     task: ["Er kennt den Mantel von dem Mann ohne Schatten. Warum redet er so leise? Frag ihn!", "Він знає плащ чоловіка без тіні. Чому він говорить так тихо? Розпитай його!"],

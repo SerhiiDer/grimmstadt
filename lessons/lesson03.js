@@ -118,6 +118,7 @@ addLesson({
 
   // розмова з Claude: співрозмовник, українською, завдання, роль (англійською, йде в текст для Claude)
   talk: {
+    pitch: 0.9,
     who: "Der Barmann",
     uk: "бармен",
     task: ["Er kennt den Sänger mit den großen Ohren. Wo ist der Sänger? Frag ihn!", "Він знає співака з великими вухами. Де той співак? Розпитай його!"],

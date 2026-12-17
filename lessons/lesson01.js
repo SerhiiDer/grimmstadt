@@ -115,6 +115,7 @@ addLesson({
 
   // розмова з Claude: співрозмовник, українською, завдання, роль (англійською, йде в текст для Claude)
   talk: {
+    pitch: 1.15,
     who: "Frau Roth",
     uk: "пані Рот",
     task: ["Sie kommt in der Nacht in dein Büro. Frag sie nach der Großmutter und nach dem Buch!", "Вона приходить до твого офісу вночі. Розпитай її про бабусю і про книгу!"],

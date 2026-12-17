@@ -114,6 +114,7 @@ addLesson({
   ],
 
   talk: {
+    pitch: 1.25,
     who: "Der Kater",
     uk: "кіт-таксист",
     task: ["Er hat in der Nacht alles gesehen. Was ist passiert? Frag ihn!", "Він усе бачив тієї ночі. Що сталося? Розпитай його!"],

@@ -108,6 +108,7 @@ addLesson({
 
   // розмова з Claude: співрозмовник, українською, завдання, роль (англійською, йде в текст для Claude)
   talk: {
+    pitch: 0.6,
     who: "Herr Wolf",
     uk: "пан Вольф",
     task: ["Er ist höflich und hat eine schöne Stimme, aber er sagt nicht die Wahrheit. Finde die Lüge!", "Він чемний і має гарний голос, але не каже правди. Знайди брехню!"],

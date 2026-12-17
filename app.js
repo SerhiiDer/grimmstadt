@@ -145,10 +145,11 @@ const note = t => show(esc(t));
 const note2 = (de, uk) => show(B(de, uk));
 
 /* ---------- спільні шматки ---------- */
+let quitTalk = () => {};       // зупиняє мікрофон і голос, коли виходиш із розмови
 const HEAD = { Розділи: 'Kapitel', Слова: 'Wörter', Дієслова: 'Verben', Граматика: 'Grammatik', Переклад: 'Übersetzung', Розділ: 'Geschichte', Розмова: 'Gespräch', Запитання: 'Fragen', Повторення: 'Wiederholung' };
 const UA = '<button class="ua" aria-pressed="false" aria-label="Показати український переклад">UA</button>';
 const top = (back, label, right = '') => `<header><a href="${back}"><i>←</i><span class="hl">${B(HEAD[label], label)}</span></a><span id="cnt">${right}</span>${UA}<button id="tb">${B('Tabelle', 'Таблиця')}</button><button id="mb" aria-expanded="false" aria-controls="menu">${B('Menü', 'Меню')}</button></header><nav id="menu" aria-label="Меню" hidden></nav>`;
-const paint = h => { hide(); document.body.classList.remove('uk'); if ($('#tab').open) $('#tab').close(); synth?.cancel(); app.innerHTML = h; scrollTo(0, 0); };
+const paint = h => { quitTalk(); hide(); document.body.classList.remove('uk'); if ($('#tab').open) $('#tab').close(); synth?.cancel(); app.innerHTML = h; scrollTo(0, 0); };
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
 const STEPS = [['words', 'Wörter', 'Слова'], ['verbs', 'Verben', 'Дієслова'], ['grammar', 'Grammatik', 'Граматика'], ['translate', 'Übersetzung', 'Переклад'], ['story', 'Geschichte', 'Розділ історії']];
 const doneN = n => STEPS.filter(s => `${n}-${s[0]}` in S.done).length;
@@ -485,27 +486,167 @@ function story(n) {
   };
 }
 
-/* ---------- розмова з Claude: готовий текст у новому чаті ---------- */
-const HOW = [['Drück auf „Sprechen“. Ein neuer Chat mit Claude öffnet sich, und der Text ist schon da.', 'Натисни «Sprechen». Відкриється новий чат Claude, і текст уже буде там.'],
-  ['Ist das Feld leer? Dann füge den Text ein. Er ist schon kopiert.', 'Поле порожнє? Тоді встав текст. Він уже скопійований.'],
-  ['Schick den Text ab, schalte den Sprachmodus ein und sprich!', 'Надішли текст, увімкни голосовий режим і говори!'],
-  ['Nächstes Mal brauchst du keinen neuen Chat. Öffne den alten Chat und sag zum Beispiel: „Kapitel 2“.', 'Наступного разу новий чат не потрібен. Відкрий старий і скажи, наприклад: «Kapitel 2».']];
+/* ---------- розмова з персонажем: у епці через Claude API або в чаті Claude ---------- */
 const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Допоможи! Claude підкаже українською.'], ['Stopp!', 'Стоп! Кінець розмови і розбір помилок.']];
 const CASE = 'https://serhiider.github.io/grimmstadt/story/';
 const talkText = n => `Граймо в Grimmstadt, розділ ${n}. Прочитай ${CASE}case${String(n).padStart(2, '0')}.txt: там твоя роль і мої правила, дотримуйся їх. Якщо файл не відкривається, скажи мені.`;      // решта лежить у файлі справи
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const AKEY = 'grimmstadt-ai', TKEY = 'grimmstadt-talk';           // ключ і розмови лишаються на цьому пристрої
+const AI = Object.assign({ k: '', model: 'claude-haiku-5-5', rate: .85, pause: 2, usd: 0 }, read(AKEY, {}));
+const keepAI = () => write(AKEY, AI);
+const PRICE = { 'claude-haiku-5-5': [.1, .5, .01, .125], 'claude-sonnet-5-5': [2, 10, .1, 2.5] };      // $ за мільйон: вхід, вихід, читання кешу, запис кешу
+const aiErr = (st, m) => st === 401 ? 'Ключ не підійшов. Перевір його або створи новий.'
+  : /credit|billing|balance/i.test(m) ? 'На рахунку API закінчилися гроші. Поповни його в Claude Console.'
+  : st === 403 ? 'Anthropic не пустив із цим ключем. Перевір його дозволи в Claude Console.'
+  : st === 429 ? 'Забагато запитів або вичерпано ліміт. Зачекай хвилину.' : st >= 500 ? 'Сервіс перевантажений. Спробуй ще раз за хвилину.'
+  : st ? `Помилка ${st}: ${m}` : 'Немає зв’язку. Перевір інтернет.';
+async function claude(system, messages, plain) {
+  const body = { model: AI.model, max_tokens: 1500, messages, ...(system ? { system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] } : {}), ...(plain ? {} : { output_config: { effort: 'low' } }) };
+  let r; try { r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': AI.k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) }); } catch { throw aiErr(0, ''); }
+  const j = await r.json().catch(() => ({})), m = j.error?.message || '';
+  if (!r.ok) { if (r.status === 400 && !plain && /output_config|effort/i.test(m)) return claude(system, messages, true); throw aiErr(r.status, m); }
+  const u = j.usage || {}, p = PRICE[AI.model]; if (p) { AI.usd += ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_read_input_tokens || 0) * p[2] + (u.cache_creation_input_tokens || 0) * p[3]) / 1e6; keepAI(); }
+  const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').replace(/[*_#`]/g, '').trim();
+  if (!t) throw 'Порожня відповідь. Спробуй ще раз.'; return t;
+}
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const CMD = [      // короткі прохання, які епка розуміє сама
+  [/^(bitte )?(ein bisschen |etwas )?(langsamer|langsam)( bitte)?$/, 'slow'], [/^(bitte )?(ein bisschen |etwas )?schneller( bitte)?$/, 'fast'],
+  [/^(bitte )?(noch ?(ein)?mal|wiederholen)( sie)?( das)?( bitte)?$|^wiederhol(e|en sie)? (das )?(bitte)?$/, 'again'],
+  [/^(wie|was) bitte$|^einfacher( bitte)?$|^(das |ich )?(habe ich |habe das )?(verstehe? )?(das )?nicht( verstanden)?$|^ich verstehe( sie| das| dich)? nicht$|^das verstehe ich nicht$/, 'simple'],
+  [/^(hilfe|допоможи|хільфе)( bitte)?$/, 'help'], [/^(stop|stopp|стоп)( bitte)?$/, 'stop']];
 function talk(n) {
   const l = L[n]; if (!l.talk) return lesson(n);
-  const text = talkText(n);
+  if (!syncHost || !AI.k) return talkSetup(n);
+  let hist = read(TKEY, {})[n]; hist = Array.isArray(hist) ? hist.filter(h => h && typeof h.t === 'string' && /^[auhfx]$/.test(h.r)) : [];
+  let caseText = null, mode = 'idle', rec = null, timer = null, dead = false, gen = 0, heard = '', blank = 0, lock = null, utter = null, dog = null;
+  const keep = () => { const a = read(TKEY, {}); a[n] = hist.slice(-60); write(TKEY, a); };
+  paint(top(`#lesson-${n}`, 'Розмова') + `<div class="wrap dlg"><div class="who"><h2 class="bd" lang="de">${esc(l.talk.who)}</h2><p class="bu">${esc(l.talk.uk)}</p><button id="gear" aria-expanded="false">${B('Einstellungen', 'Налаштування')}</button></div>
+    <div id="set" hidden></div><div class="task1">${both(l.talk.task)}</div><div id="log" aria-live="polite"></div></div>
+    <div class="dock"><div class="chips" hidden>${[['help', 'Hilfe', 'Підказка'], ['slow', 'Langsamer', 'Повільніше'], ['again', 'Noch einmal', 'Ще раз'], ['stop', 'Stopp', 'Кінець і розбір'], ['simple', 'Einfacher', 'Простіше']].map(c => `<button data-c="${c[0]}">${B(c[1], c[2])}</button>`).join('')}</div>
+      <form id="say1" hidden><textarea id="tin" rows="1" lang="de" aria-label="Твоя відповідь" placeholder="Sprich oder schreib …" autocapitalize="off" autocomplete="off"></textarea><button id="send">${B('Senden', 'Надіслати')}</button></form>
+      <button class="main" id="orb"></button></div>`);
+  const log = $('#log'), orb = $('#orb'), tin = $('#tin');
+  const bubble = h => {
+    const d = document.createElement('div'); d.className = 'msg ' + h.r;
+    if (h.r === 'a') d.innerHTML = `<p lang="de">${h.t.split(WORD).map((w, k) => k % 2 ? `<span class="g">${w}</span>` : esc(w)).join('')}</p><div class="mt"><button data-rp>${B('Anhören', 'Послухати')}</button><button data-tr>${B('Übersetzung', 'Переклад')}</button></div>`;
+    else { const p = document.createElement('p'); p.textContent = h.t; d.append(p); }
+    d._h = h; log.append(d); d.scrollIntoView({ block: 'nearest' }); return d;
+  };
+  hist.forEach(bubble);
+  const add = (r, t) => { const h = { r, t }; hist.push(h); keep(); return bubble(h); };
+  const fail = t => { const d = document.createElement('div'); d.className = 'msg x'; d.textContent = t; log.append(d); d.scrollIntoView({ block: 'nearest' }); };
+  const set = m => {
+    mode = m; orb.dataset.m = m; const on = m !== 'idle';
+    $('.chips').hidden = !on; $('#say1').hidden = !on;
+    orb.innerHTML = { idle: hist.length ? B('Weiter sprechen', 'Продовжити розмову') : B('Gespräch starten', 'Почати розмову'), think: B('Moment …', 'Думає…'), speak: B('Spricht … Tippe zum Unterbrechen', 'Говорить… Торкнись, щоб перервати'), listen: B('Ich höre zu … Tippe für eine Pause', 'Слухаю… Торкнись, щоб зробити паузу'), wait: Rec ? B('Mikrofon einschalten', 'Увімкнути мікрофон') : B('Schreib deine Antwort', 'Напиши відповідь') }[m];
+  };
+  const hush = () => { clearTimeout(timer); clearInterval(dog); gen++; if (rec) { const r = rec; rec = null; r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch {} } synth?.cancel(); utter = null; };
+  const speak = (t, then) => {
+    hush(); const my = gen, cyr = (t.match(/[а-яіїєґ]/gi) || []).length > t.length / 4;
+    if (!synth || cyr) return then();                     // українські пояснення лише показуємо
+    set('speak'); const vs = synth.getVoices(), v = vs.find(v => /^de/i.test(v.lang));
+    let over = false; const fin = () => { if (over || my !== gen || dead) return; over = true; clearInterval(dog); utter = null; then(); };
+    utter = new SpeechSynthesisUtterance(t.replace(/[„“”"«»]/g, '')); utter.lang = 'de-DE'; utter.rate = AI.rate; utter.pitch = l.talk.pitch || 1; if (v) utter.voice = v;
+    utter.onend = utter.onerror = fin; synth.speak(utter);
+    const t0 = Date.now(), max = 4000 + t.length * 160 / AI.rate; let still = 0;      // іноді браузер не повідомляє, що договорив
+    dog = setInterval(() => { still = synth.speaking || synth.pending ? 0 : still + 1; if (still > 4 || Date.now() - t0 > max) { if (Date.now() - t0 > max) synth.cancel(); fin(); } }, 400);
+  };
+  const listen = () => {
+    hush(); if (dead) return; if (!Rec) { set('wait'); tin.focus({ preventScroll: true }); return; }
+    const my = gen; set('listen'); const r = rec = new Rec(); r.lang = 'de-DE'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const before = heard; let now1 = '';
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => { const t = heard; hush(); answer(t); }, AI.pause * 1000); };
+    if (heard) arm();
+    r.onresult = e => { if (my !== gen) return; now1 = [...e.results].map(x => x[0].transcript).join(' ').trim(); heard = (before + ' ' + now1).trim(); tin.value = heard; blank = 0; clearTimeout(timer); };
+    r.onerror = e => { if (my !== gen) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { hush(); set('wait'); fail('Немає доступу до мікрофона. Дозволь його для цього сайту в налаштуваннях браузера або пиши відповіді.'); } else if (e.error === 'network' || e.error === 'language-not-supported' || e.error === 'audio-capture') { hush(); set('wait'); fail('Розпізнавання мови зараз не працює. Можна писати відповіді.'); } };
+    r.onend = () => { if (my !== gen || dead) return; rec = null; if (heard) { if (now1) { listen(); } return; } if (++blank > 2) { blank = 0; hush(); set('wait'); } else listen(); };
+    try { r.start(); } catch { set('wait'); }
+  };
+  const msgs = extra => {
+    const m = [{ role: 'user', content: 'Wir fangen an.' }];
+    for (const h of hist) if (h.r === 'a' || h.r === 'u') { const role = h.r === 'a' ? 'assistant' : 'user', z = m.at(-1); if (z.role === role) z.content += '\n' + h.t; else m.push({ role, content: h.t }); }
+    const cut = m.length > 41 ? [m[0], ...m.slice(m.length - 40 + (m.at(-40).role === 'assistant' ? 0 : 1))] : m;
+    if (extra) { const z = cut.at(-1); if (z.role === 'user') z.content += '\n' + extra; else cut.push({ role: 'user', content: extra }); }
+    return cut;
+  };
+  const system = async () => {
+    if (!caseText) { let r; try { r = await fetch(`story/case${String(n).padStart(2, '0')}.txt`); } catch { throw 'Немає зв’язку. Перевір інтернет.'; } if (!r.ok) throw 'Не вдалося відкрити файл справи.'; caseText = (await r.text()).replace(/OTHER CHAPTERS[\s\S]*?\n\n/, ''); }
+    const own = mine().map(id => show1(id)[0]).slice(0, 15);
+    return caseText + `\nHOW THIS WORKS HERE\nYou are inside the learner's app. Your text is read aloud by a speech engine, so write only what the character says: no stage directions, no markdown, no emoji, no quotation marks around the whole line, at most 35 words. The learner's lines come from speech recognition and may contain misheard words: take the most likely meaning, and if a line makes no sense, ask again in character. Messages in square brackets are requests from the app, not spoken lines.${own.length ? `\nThe learner also saved these words; use them when they fit: ${own.join(', ')}.` : ''}`;
+  };
+  const ask = async (extra, kind, then) => {
+    hush(); set('think'); const my = gen;
+    try { const t = await claude(await system(), msgs(extra)); if (dead || my !== gen) return; add(kind, t); then(t); }
+    catch (e) { if (dead || my !== gen) return; fail(typeof e === 'string' ? e : 'Щось пішло не так. Спробуй ще раз.'); set('wait'); }
+  };
+  const reply = extra => ask(extra, 'a', t => speak(t, listen));
+  const last = () => hist.findLast(h => h.r === 'a')?.t;
+  const cmd = c => {
+    heard = ''; tin.value = '';
+    if (c === 'slow' || c === 'fast') { AI.rate = Math.round(Math.min(1.2, Math.max(.5, AI.rate + (c === 'slow' ? -.15 : .15))) * 100) / 100; keepAI(); drawSet(); const t = last(); return t ? speak(t, listen) : listen(); }
+    if (c === 'again') { const t = last(); return t ? speak(t, listen) : listen(); }
+    if (c === 'simple') return reply('[I did not understand. Say your last line again with simpler and fewer German words, in character.]');
+    if (c === 'help') return ask('[Hilfe. Outside the role, in Ukrainian, at most 30 words: what did your last line mean, and how could I answer? Give one German example answer.]', 'h', listen);
+    if (c === 'stop') { if (!hist.some(h => h.r === 'u')) { hush(); heard = ''; return set('idle'); } return ask('[Stopp. Leave the role. In Ukrainian: name my up to three most important mistakes in this conversation. For each one write what I said, the correct German sentence and one short reason. Ignore spelling, punctuation and likely speech recognition errors. If there were fewer mistakes, say so. Then one sentence on what went well. No more than 120 words, plain text.]', 'f', () => set('idle')); }
+  };
+  const answer = t => {
+    t = t.trim(); heard = ''; tin.value = ''; blank = 0; if (!t) return listen();
+    const bare = t.toLowerCase().replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim(), c = CMD.find(x => x[0].test(bare));
+    if (c) return cmd(c[1]); add('u', t); reply();
+  };
+  const drawSet = () => {
+    const s = $('#set'); if (!s) return;
+    s.innerHTML = `<label for="rt">${B('Tempo', 'Швидкість мовлення')} <b>${Math.round(AI.rate * 100)} %</b></label><input type="range" id="rt" min="0.5" max="1.2" step="0.05" value="${AI.rate}">
+      <label for="pz">${B('Pause, bevor ich antworte', 'Скільки чекати, поки ти думаєш')} <b>${AI.pause} s</b></label><input type="range" id="pz" min="1" max="6" step="0.5" value="${AI.pause}">
+      <label for="md">${B('Modell', 'Модель')}</label><select id="md"><option value="claude-haiku-5-5">Haiku 5.5, найдешевша</option><option value="claude-sonnet-5-5">Sonnet 5.5, розумніша і дорожча</option></select>
+      <p class="dim">Витрачено з цього пристрою приблизно $${AI.usd.toFixed(AI.usd < 1 ? 3 : 2)}. Точна сума в Claude Console.</p>
+      <div class="two"><button class="main second" id="fresh">${B('Neues Gespräch', 'Нова розмова')}</button><button class="main second" id="nokey">${B('Schlüssel löschen', 'Видалити ключ')}</button></div>`;
+    $('#md').value = AI.model; $('#rt').oninput = e => { AI.rate = +e.target.value; keepAI(); e.target.previousElementSibling.querySelector('b').textContent = Math.round(AI.rate * 100) + ' %'; }; $('#pz').oninput = e => { AI.pause = +e.target.value; keepAI(); e.target.previousElementSibling.querySelector('b').textContent = AI.pause + ' s'; };
+    $('#md').onchange = e => { AI.model = e.target.value; keepAI(); };
+    $('#fresh').onclick = () => { hush(); hist = []; heard = ''; tin.value = ''; keep(); log.innerHTML = ''; set('idle'); $('#gear').click(); };
+    $('#nokey').onclick = () => { AI.k = ''; keepAI(); talk(n); };
+  };
+  drawSet();
+  $('#gear').onclick = e => { const s = $('#set'); s.hidden = !s.hidden; e.currentTarget.setAttribute('aria-expanded', !s.hidden); if (!s.hidden) { drawSet(); scrollTo(0, 0); } };
+  orb.onclick = () => {
+    if (mode === 'idle') {
+      if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }        // дозвіл на звук після дотику
+      navigator.wakeLock?.request('screen').then(w => { if (dead) w.release(); else lock = w; }).catch(() => {});
+      const t = last(), z = hist.at(-1); if (!t) reply(); else if (z.r === 'u') reply(); else speak(t, listen);
+    } else if (mode === 'speak') listen(); else if (mode === 'listen') { hush(); set('wait'); } else if (mode === 'wait') listen();
+  };
+  $('.chips').onclick = e => { const b = e.target.closest('[data-c]'); if (b && mode !== 'think') cmd(b.dataset.c); };
+  tin.onfocus = () => { if (mode === 'listen' || mode === 'speak') { const v = tin.value; hush(); set('wait'); tin.value = v; } };       // почав правити текст – мікрофон чекає
+  tin.oninput = () => { heard = tin.value; };
+  const submit = () => { if (mode === 'think' || !tin.value.trim()) return; const t = tin.value; hush(); tin.blur(); answer(t); };
+  $('#say1').onsubmit = e => { e.preventDefault(); submit(); }; tin.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } };
+  log.onclick = async e => {
+    const m = e.target.closest('.msg'), w = e.target.closest('.g'); if (!m) return;
+    if (w) { const key = w.textContent.toLowerCase(), o = [n, ...Object.keys(L).map(Number)].find(k => L[k].gloss[key]); hide(); w.classList.add('on'); return o ? wordTip(o, key, w.textContent) : note2('Dieses Wort kenne ich noch nicht. Tippe auf „Übersetzung“.', 'Цього слова в словнику немає. Натисни «Übersetzung».'); }
+    if (e.target.closest('[data-rp]') && mode !== 'think') { const back = mode; speak(m._h.t, () => back === 'idle' ? set('idle') : back === 'wait' ? set('wait') : listen()); }
+    const tr = e.target.closest('[data-tr]');
+    if (tr) { let u = m.querySelector('.tru'); if (u) { u.hidden = !u.hidden; return; } tr.disabled = true; u = document.createElement('p'); u.className = 'tru'; u.textContent = m._h.uk || '…'; m.append(u); if (!m._h.uk) try { m._h.uk = await claude('', [{ role: 'user', content: `Translate this German line into natural Ukrainian. Reply with the translation only.\n\n${m._h.t}` }]); u.textContent = m._h.uk; keep(); } catch (x) { u.remove(); if (!dead) fail(String(x)); } tr.disabled = false; }
+  };
+  quitTalk = () => { dead = true; hush(); lock?.release().catch(() => {}); quitTalk = () => {}; };
+  set('idle'); if (hist.length) scrollTo(0, document.body.scrollHeight);
+}
+function talkSetup(n) {
+  const l = L[n], text = talkText(n);
   paint(top(`#lesson-${n}`, 'Розмова') + `<div class="wrap talkp" style="padding-top:28px"><h2 lang="de">${esc(l.talk.who)}</h2><p style="margin-top:12px">${both(l.talk.task)}</p>
-    <ol>${HOW.map(x => `<li>${both(x)}</li>`).join('')}</ol>
-    <a class="main gob" id="gotalk" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(text)}">${B('Sprechen', 'Поговорити')}</a>
-    <button class="main second" id="cp" style="margin-top:10px">${B('Nur den Text kopieren', 'Лише скопіювати текст')}</button>
-    <h3>${B('Nützliche Sätze', 'Фрази, що виручать')}</h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span>${both([a, b])}</span></li>`).join('')}</ul>
-    <details class="md" style="margin-top:20px"><summary><span>${B('Das bekommt Claude', 'Що отримає Claude')}</span></summary><pre id="tt"></pre></details></div>`);
-  $('#tt').textContent = text;
-  const copy = async () => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
-  $('#gotalk').addEventListener('click', () => { copy(); });
-  $('#cp').onclick = async () => await copy() ? note2('Kopiert! Füge den Text in einen neuen Chat ein.', 'Скопійовано! Встав текст у новий чат.') : note('Не вдалося скопіювати. Відкрий «Що отримає Claude» і скопіюй вручну.');
+    ${syncHost ? `<h3>${B('Hier in der App sprechen', 'Говорити прямо тут')}</h3><p class="dim">Потрібен власний ключ Claude API. Це окремий рахунок, підписка Claude його не покриває. Розмова на 10 хвилин з моделлю Haiku коштує приблизно цент.</p>
+      <ol><li><a target="_blank" rel="noopener" href="https://platform.claude.com/settings/billing">Поповни рахунок</a> на $5 і постав місячний ліміт.</li><li><a target="_blank" rel="noopener" href="https://platform.claude.com/settings/keys">Створи ключ</a> і скопіюй його.</li><li>Встав ключ сюди. Він лишиться тільки на цьому пристрої. Нікому його не надсилай.</li></ol>
+      <input id="akey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ключ Claude API" placeholder="sk-ant-…"><button class="main" id="aon">${B('Fertig', 'Готово')}</button><p id="aerr" role="alert"></p>` : '<p class="dim">Розмова прямо в епці працює у версії на GitHub.</p>'}
+    <h3>${B('Oder im Claude-Chat', 'Або в чаті Claude')}</h3><p class="dim">Без ключа: відкриється чат Claude з готовим повідомленням. Надішли його й увімкни голос. Наступного разу в тому самому чаті скажи, наприклад, «Kapitel 2».</p>
+    <a class="main second gob" id="gotalk" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(text)}">${B('Claude öffnen', 'Відкрити Claude')}</a>
+    <h3>${B('Nützliche Sätze', 'Фрази, що виручать')}</h3><ul class="mw">${PHRASES.map(([a, b]) => `<li><span>${both([a, b])}</span></li>`).join('')}</ul></div>`);
+  $('#gotalk').addEventListener('click', () => { navigator.clipboard?.writeText(text).catch(() => {}); });
+  if ($('#aon')) $('#aon').onclick = async () => {
+    const k = $('#akey').value.trim(), er = $('#aerr'), b = $('#aon'); if (!/^sk-ant-[\w-]+$/.test(k)) { er.textContent = 'Це не схоже на ключ. Він починається з sk-ant-.'; return; }
+    b.disabled = true; b.innerHTML = B('Moment …', 'Перевіряю…'); AI.k = k;
+    try { await claude('', [{ role: 'user', content: 'Antworte nur mit: ja' }]); keepAI(); talk(n); } catch (x) { AI.k = ''; b.disabled = false; b.innerHTML = B('Fertig', 'Готово'); er.textContent = String(x); }
+  };
 }
 
 /* ---------- слова з тексту і «Мої слова» ---------- */

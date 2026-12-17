@@ -117,6 +117,7 @@ addLesson({
 
   // розмова з Claude: співрозмовник, українською, завдання, роль (англійською, йде в текст для Claude)
   talk: {
+    pitch: 1.05,
     who: "Die Nachbarin",
     uk: "сусідка",
     task: ["Sie weiß etwas über das leere Haus, aber sie hat Angst. Frag sie!", "Вона щось знає про порожній дім, але боїться. Розпитай її!"],
