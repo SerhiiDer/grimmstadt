@@ -488,32 +488,11 @@ function story(n) {
 /* ---------- розмова з Claude: готовий текст у новому чаті ---------- */
 const HOW = [['Drück auf „Sprechen“. Ein neuer Chat mit Claude öffnet sich, und der Text ist schon da.', 'Натисни «Sprechen». Відкриється новий чат Claude, і текст уже буде там.'],
   ['Ist das Feld leer? Dann füge den Text ein. Er ist schon kopiert.', 'Поле порожнє? Тоді встав текст. Він уже скопійований.'],
-  ['Schick den Text ab, schalte den Sprachmodus ein und sprich!', 'Надішли текст, увімкни голосовий режим і говори!']];
+  ['Schick den Text ab, schalte den Sprachmodus ein und sprich!', 'Надішли текст, увімкни голосовий режим і говори!'],
+  ['Nächstes Mal brauchst du keinen neuen Chat. Öffne den alten Chat und sag zum Beispiel: „Kapitel 2“.', 'Наступного разу новий чат не потрібен. Відкрий старий і скажи, наприклад: «Kapitel 2».']];
 const PHRASES = [['Wie bitte?', 'Перепрошую?'], ['Noch einmal, bitte.', 'Ще раз, будь ласка.'], ['Langsamer, bitte.', 'Повільніше, будь ласка.'], ['Ich verstehe nicht.', 'Я не розумію.'], ['Hilfe!', 'Допоможи! Claude підкаже українською.'], ['Stopp!', 'Стоп! Кінець розмови і розбір помилок.']];
 const CASE = 'https://serhiider.github.io/grimmstadt/story/';
-const talkText = n => {
-  const l = L[n], own = mine().map(id => show1(id)[0]).slice(0, 15);
-  const past = PLAN.filter(p => p.n <= n && L[p.n]?.talk).slice(-5).map(p => `${p.n}. ${L[p.n].talk.recap}`).join('\n');
-  return `Let's role-play so I can practise speaking German. I am the detective Emil Falk in the noir fairy-tale city of Grimmstadt. I have just read chapter ${n}. You are ${l.talk.role}
-
-First open this case file and read it: ${CASE}case${String(n).padStart(2, '0')}.txt
-It has the chapter itself, what your character knows and what your character hides. If you cannot open it, say so in one short Ukrainian sentence and then play with the facts below.
-
-What has happened so far:
-${past}
-
-Rules:
-- The case file is the only truth. Do not invent new names, places, clues or events. If I ask about something that is not there, your character does not know it.
-- Never tell me outside the role what your character hides, and do not guess how the story goes on.
-- Speak only German, level ${n < 5 ? 'A1, present tense' : 'A2, simple sentences'}: one or two short sentences, then one question or hint. Wait for my answer.
-- Grammar I am practising: ${l.topicDe}.
-- Use these words often: ${l.words.map(w => w[0] + (prep(w) ? ' ' + prep(w) : '')).concat(own).join(', ')}.
-- I speak by voice, so ignore spelling and punctuation.
-- If I say "Hilfe", give me a short hint in Ukrainian. If I don't understand, say it more simply.
-- Don't correct me during the conversation. When I say "Stopp", leave the role and explain my three most important mistakes in Ukrainian, with the correct German sentences.
-
-Start now with your first line.`;
-};
+const talkText = n => `Граймо в Grimmstadt, розділ ${n}. Прочитай ${CASE}case${String(n).padStart(2, '0')}.txt: там твоя роль і мої правила, дотримуйся їх. Якщо файл не відкривається, скажи мені.`;      // решта лежить у файлі справи
 function talk(n) {
   const l = L[n]; if (!l.talk) return lesson(n);
   const text = talkText(n);
